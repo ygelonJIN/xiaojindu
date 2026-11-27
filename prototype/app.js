@@ -282,6 +282,17 @@
     reconKey: 'day:2026-11-27'
   };
 
+  /* 画廊对比模式的会话状态。
+     open 为真时:外层舞台不切屏、外层主题冻结,所有屏幕切换只广播给三个预览。 */
+  var gal = {
+    built: false,
+    open: false,
+    screen: 'home',      // 对比模式下三个预览共同显示的屏
+    frames: [],          // [{ skin, el, acked }]
+    seq: 0,              // 广播序号,用来核对 ack
+    hinted: false
+  };
+
   var root = document.documentElement;
   var phone = document.getElementById('phone');
   var tablet = document.getElementById('tablet');
@@ -356,17 +367,42 @@
     screensBox.appendChild(b);
   });
 
+  function syncSkinPills() {
+    [].forEach.call(skinsBox.querySelectorAll('.pill'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.skinTo === state.skin));
+      b.disabled = gal.open;
+    });
+  }
+
   function setSkin(id) {
+    if (gal.open) {
+      toast('对比模式下主题冻结 · 点任一主题卡片即切换');
+      return;
+    }
     state.skin = id;
     root.dataset.skin = id;
     syncFx();
-    [].forEach.call(skinsBox.querySelectorAll('.pill'), function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.skinTo === id));
-    });
+    syncSkinPills();
     updateUrl();
   }
 
+  function syncScreenPills() {
+    [].forEach.call(screensBox.querySelectorAll('.pill'), function (b) {
+      var sid = b.dataset.screenTo;
+      b.setAttribute('aria-pressed', String(sid === state.screen));
+    });
+  }
+
   function setScreen(id) {
+    // 对比模式:外层舞台不动,只把屏幕同步给三个预览
+    if (gal.open) {
+      state.screen = id;
+      broadcastScreen(id);
+      syncScreenPills();
+      updateUrl();
+      return;
+    }
+
     state.screen = id;
     state.cartExpanded = false;
 
@@ -375,9 +411,7 @@
       else sc.removeAttribute('data-on');
     });
 
-    [].forEach.call(screensBox.querySelectorAll('.pill'), function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.screenTo === id));
-    });
+    syncScreenPills();
 
     var isTablet = !!TABLET_SCREENS[id];
     phone.hidden = isTablet;
@@ -1512,59 +1546,169 @@
   /* ==========================================================================
      12 · 画廊对比模式
      ========================================================================== */
-  var builtGallery = false;
+  function galUrl(skin, screen) {
+    return location.pathname +
+      '?skin=' + encodeURIComponent(skin) +
+      '&screen=' + encodeURIComponent(screen) +
+      '&bare=1';
+  }
+
   function buildGallery() {
-    if (builtGallery) return;
-    builtGallery = true;
-    var base = location.pathname;
+    if (gal.built) return;
+    gal.built = true;
+
     SKINS.forEach(function (s) {
+      // 画面里不放任何覆盖物:预览就是手机页面本身,一像素都不盖
       var box = document.createElement('div');
       box.className = 'gbox';
+      box.dataset.galSkin = s[0];
+      box.title = s[1] + ' · ' + s[2];
+      box.setAttribute('aria-label', '切换到' + s[1] + '主题');
+      box.setAttribute('role', 'button');
+      box.tabIndex = 0;
+
       var f = document.createElement('iframe');
       f.loading = 'lazy';
-      f.setAttribute('title', s[1]);
-      f.src = base + '?skin=' + s[0] + '&screen=home&bare=1';
+      f.setAttribute('title', s[1] + '主题预览');
+      f.src = galUrl(s[0], state.screen);
       box.appendChild(f);
 
-      var tag = document.createElement('div');
-      tag.className = 'gtag';
-      tag.innerHTML = '<span>' + s[1] + '</span><em>' + s[2] + '</em>';
-      box.appendChild(tag);
-
-      box.addEventListener('click', function () {
-        setSkin(s[0]);
-        showSingle();
+      // 点哪个主题,就用哪个主题回到单页
+      box.addEventListener('click', function () { exitGallery(s[0]); });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          exitGallery(s[0]);
+        }
       });
 
       galGrid.appendChild(box);
+      gal.frames.push({ skin: s[0], el: f, acked: 0 });
     });
   }
+
+  function pushScreenTo(frameEl, screen, seq) {
+    try {
+      if (frameEl.contentWindow) {
+        frameEl.contentWindow.postMessage({ type: 'tan-screen', screen: screen, seq: seq }, '*');
+      }
+    } catch (e) {}
+  }
+
+  /**
+   * 对比模式:把当前屏同步给三个预览,外层一概不动。
+   *
+   * 走 postMessage 而不是改 src,是为了不重载、不白闪。
+   * 但 file:// 下 iframe 是跨源的,消息可能送不进还没挂好监听文档,
+   * 所以每个预览必须回 ack;260ms 没回的直接退回改 src 重载,保证一定切得动。
+   */
+  function broadcastScreen(screen) {
+    gal.screen = screen;
+
+    // 学生端是手机,摊主端是平板;预览尺寸跟着屏走
+    var mode = TABLET_SCREENS[screen] ? 'tablet' : 'phone';
+    if (gallery.dataset.galMode !== mode) gallery.dataset.galMode = mode;
+
+    gal.seq += 1;
+    var seq = gal.seq;
+    var frames = gal.frames;
+
+    frames.forEach(function (f) {
+      f.acked = 0;
+      pushScreenTo(f.el, screen, seq);
+    });
+
+    setTimeout(function () {
+      if (seq !== gal.seq) return;           // 已经又切过一次,这一轮作废
+      frames.forEach(function (f) {
+        if (f.acked === seq) return;
+        var want = galUrl(f.skin, screen);
+        if (f.el.getAttribute('src') === want) return;   // 本来就是这个屏,不必重载
+        f.el.src = want;                     // 兜底:重载一定能到
+      });
+    }, 260);
+  }
+
+  // 预览收到切屏指令后回 ack;用它判断 postMessage 是否真的送达
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'tan-screen-ack') return;
+    gal.frames.forEach(function (f) {
+      if (f.el.contentWindow === e.source) f.acked = d.seq;
+    });
+  });
 
   var bSingle = document.getElementById('modeSingle');
   var bGallery = document.getElementById('modeGallery');
 
-  function showSingle() {
-    gallery.removeAttribute('data-on');
-    stage.hidden = false;
-    bSingle.setAttribute('aria-pressed', 'true');
-    bGallery.setAttribute('aria-pressed', 'false');
-  }
-
-  function showGallery() {
+  function enterGallery() {
+    if (gal.open) return;
     buildGallery();
+    gal.open = true;
+    document.body.classList.add('in-gallery');
+
     gallery.setAttribute('data-on', '');
     stage.hidden = true;
     bSingle.setAttribute('aria-pressed', 'false');
     bGallery.setAttribute('aria-pressed', 'true');
+
+    broadcastScreen(state.screen);
+    syncSkinPills();
+    syncScreenPills();
+    updateUrl();
+
+    if (!gal.hinted) {
+      gal.hinted = true;
+      setTimeout(function () {
+        toast('对比模式 · 主题已冻结，点任一卡片切换');
+      }, 120);
+    }
   }
 
-  bSingle.addEventListener('click', showSingle);
-  bGallery.addEventListener('click', showGallery);
+  function exitGallery(skin) {
+    if (!gal.open) return;
+    gal.open = false;
+    document.body.classList.remove('in-gallery');
+
+    gallery.removeAttribute('data-on');
+    stage.hidden = false;
+    bSingle.setAttribute('aria-pressed', 'true');
+    bGallery.setAttribute('aria-pressed', 'false');
+
+    syncSkinPills();
+    syncScreenPills();
+
+    if (skin && skin !== state.skin) setSkin(skin);
+    setScreen(state.screen);
+  }
+
+  bSingle.addEventListener('click', function () { exitGallery(); });
+  bGallery.addEventListener('click', enterGallery);
 
   /* ==========================================================================
      13 · 启动
      ========================================================================== */
-  if (q.get('bare')) document.body.classList.add('bare');
+  if (q.get('bare')) {
+    document.body.classList.add('bare');
+
+    // 对比模式的预览由外层驱动:外层点「屏幕」,这里跟着切
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || d.type !== 'tan-screen') return;
+
+      var target = pick(String(d.screen), SCREEN_IDS, null);
+
+      // 先回执,外层靠它判断这条消息有没有真的送到
+      try {
+        window.parent.postMessage({ type: 'tan-screen-ack', seq: d.seq, screen: d.screen }, '*');
+      } catch (err) {}
+
+      if (!target) return;
+      if (target === state.screen) return;
+      setScreen(target);
+    });
+  }
+
   root.dataset.skin = state.skin;
   syncFx();
   bindAllScrollFades();

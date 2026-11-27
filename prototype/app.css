@@ -1808,22 +1808,47 @@ button { cursor: pointer; }
    16 · 画廊对比模式 & bare 模式
    ========================================================================== */
 
+/* ---- 对比模式 ----
+   三个预览的尺寸全部由 --gal-w / --gal-h / --gal-zoom 推导,
+   格子尺寸 = iframe 缩放后的尺寸,两者不再各算各的。 */
 .gallery {
+  --gal-w: 392px;          /* 学生端 = 手机 */
+  --gal-h: 720px;
+  --gal-zoom: .64;
   display: none;
   padding: var(--sp-7) clamp(var(--sp-5), 3vw, var(--sp-9)) var(--sp-11);
 }
 .gallery[data-on] { display: block; }
 
+/* 摊主端 = 平板 1060×790,容器断点在 720。
+   缩放要保证三列同排,窗口越窄缩得越小,否则会折行、没法横向比。 */
+.gallery[data-gal-mode="tablet"] {
+  --gal-w: 1060px;
+  --gal-h: 790px;
+  --gal-zoom: .4;      /* ≥1480 视口:每列 424 */
+}
+@media (max-width: 1480px) {
+  .gallery[data-gal-mode="tablet"] { --gal-zoom: .37; }   /* 每列 392 */
+}
+@media (max-width: 1340px) {
+  .gallery[data-gal-mode="tablet"] { --gal-zoom: .32; }   /* 每列 339 */
+}
+
 .gal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  /* 固定列宽 + auto-fit:空轨道会被折叠,三个主题居中铺开,不会挤在左边 */
+  grid-template-columns: repeat(auto-fit, calc(var(--gal-w) * var(--gal-zoom)));
+  justify-content: center;
+  align-items: start;
   gap: var(--sp-7);
 }
 
 .gbox {
   position: relative;
-  aspect-ratio: 392 / 720;
-  border-radius: var(--r-2);
+  width: calc(var(--gal-w) * var(--gal-zoom));
+  height: calc(var(--gal-h) * var(--gal-zoom));
+  /* 不圆角、不加内边距:预览就是手机画面本身,gbox 只负责尺寸和投影 */
+  border-radius: 0;
   overflow: hidden;
   background: var(--bg-2);
   box-shadow: var(--sh-2);
@@ -1831,42 +1856,46 @@ button { cursor: pointer; }
   transition: transform var(--d-2) var(--e-pop);
 }
 .gbox:hover { transform: translateY(-4px); }
+.gbox:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 3px;
+}
 
 .gbox iframe {
-  width: var(--sz-phone-w);
-  height: 720px;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--gal-w);
+  height: var(--gal-h);
   border: 0;
-  transform: scale(.64);
+  transform: scale(var(--gal-zoom));
   transform-origin: 0 0;
   display: block;
   pointer-events: none;
 }
 
-.gtag {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: var(--sp-7) var(--sp-5) var(--sp-3);
-  font-size: var(--fs-3);
-  font-weight: var(--fw-b);
-  color: var(--tx);
-  background: linear-gradient(to top, var(--bg) 45%, transparent);
-}
-.gtag em {
-  font-style: normal;
-  font-family: var(--ff-n);
-  font-size: var(--fs-1);
-  color: var(--tx-3);
+/* 对比模式下外层主题冻结,相应按钮置灰 */
+.topbar .pill[disabled] {
+  opacity: .3;
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
 body.bare .topbar { display: none; }
-body.bare .stage { padding: 0; min-height: 0; display: block; }
+body.bare .stage { padding: 0; min-height: 0; height: 100%; display: block; }
 body.bare .phone {
   width: 100%;
   height: 720px;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* 摊主端预览:让平板撑满 iframe 视口,容器查询才按 1060 走 */
+body.bare .tablet {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   border-radius: 0;
   border: 0;
   box-shadow: none;
