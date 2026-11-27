@@ -1,0 +1,136 @@
+/* ==========================================================================
+   主题 · 蓝（Sticker · 手账便签贴纸）
+   ==========================================================================
+   模拟"手写便签贴在桌面上"：白卡 + 一圈白描边 + 一道实心投影 + 轻微歪斜。
+   歪斜只给卡片，不给文字和按钮；正交的排版 + 歪的卡片才有"贴上去"的感觉。
+   标题用手写体（中文落楷体），和手绘圆角卡片是一套语言。
+   ========================================================================== */
+
+[data-skin="blue"] {
+  /* 1. 面 */
+  --bg: oklch(92.5% .018 245);
+  --bg-2: oklch(88.5% .024 245);
+  --sf: oklch(100% 0 0);
+  --sf-2: oklch(97.0% .012 245);
+  --sf-3: oklch(94.0% .020 245);
+  --sf-inv: oklch(25.0% .040 250);
+  --sf-glass: oklch(93.5% .018 245 / .90);
+
+  /* 2. 线 */
+  --ln: oklch(89.0% .020 245);
+  --ln-2: oklch(34.0% .050 250);
+  --ln-w: 1px;
+  --ln-w-heavy: 2px;
+  --ln-style: solid;
+
+  /* 3. 字色 */
+  --tx: oklch(26.0% .035 250);
+  --tx-2: oklch(45.0% .040 250);
+  --tx-3: oklch(55.5% .035 248);
+  --tx-inv: oklch(100% 0 0);
+
+  /* 4. 强调 */
+  --ac: oklch(52.0% .190 255);
+  --ac-2: oklch(68.0% .160 52);
+  --ac-3: oklch(56.0% .170 20);
+  --ac-soft: oklch(94.0% .040 250);
+  --ac-ring: oklch(52.0% .190 255 / .24);
+  --ac-ink: oklch(100% 0 0);
+
+  /* 5. 状态 */
+  --ok: oklch(53.0% .150 160);
+  --ok-soft: oklch(94.5% .035 160);
+  --wn: oklch(62.0% .155 75);
+  --wn-soft: oklch(95.0% .042 75);
+  --dg: oklch(53.0% .200 22);
+  --dg-soft: oklch(94.5% .038 22);
+
+  /* 6. 形 */
+  --r-1: 14px;
+  --r-2: 20px;
+  --r-3: 26px;
+  --r-full: 999px;
+  --r-btn: 999px;
+  --r-tag: 999px;
+
+  /* 7. 影：白描边 + 实心落地影，做出"贴纸厚度" */
+  --sh-1: 0 0 0 3px oklch(100% 0 0),
+          0 3px 0 oklch(84% .03 245),
+          0 7px 14px oklch(45% .05 250 / .13);
+  --sh-2: 0 0 0 4px oklch(100% 0 0),
+          0 4px 0 oklch(84% .03 245),
+          0 12px 24px oklch(45% .05 250 / .17);
+  --sh-3: 0 0 0 5px oklch(100% 0 0),
+          0 5px 0 oklch(84% .03 245),
+          0 20px 40px oklch(45% .05 250 / .20);
+  --sh-ac: 0 0 0 3px oklch(100% 0 0),
+           0 3px 0 oklch(84% .03 245);
+  --sh-float: 0 0 0 3px oklch(100% 0 0),
+              0 12px 28px oklch(30% .05 250 / .22);
+
+  /* 8. 字体：标题走手写，正文保持无衬线 */
+  --ff: var(--font-ui);
+  --ff-d: var(--font-hand);
+  --ff-n: var(--font-mono);
+  --fs-hero: 34px;
+  --fs-code-sm: 22px;
+
+  /* 9. 字重 */
+  --fw-r: 400;
+  --fw-m: 600;
+  --fw-b: 800;
+  --fw-x: 900;
+
+  /* 10. 字距与行高 */
+  --tr-d: -.02em;
+  --tr-code: 0em;
+  --lh-t: 1.08;
+  --lh-n: 1.55;
+
+  /* 11. 动效 */
+  --d-1: 150ms;
+  --d-2: 270ms;
+  --d-3: 430ms;
+  --e-1: var(--ease-out-3);
+  --e-2: var(--ease-in-out-2);
+  --e-pop: var(--ease-spring-3);
+
+  /* 12. 密度与列表渐隐 */
+  --pad: var(--sp-7);
+  --gap: var(--sp-5);
+  --fade-size: var(--fade-edge-md);
+  --list-pad-b: 92px;
+
+  /* 13. 取餐码 */
+  --code-size: 64px;
+  --code-fw: 900;
+  --code-shadow: none;
+  --code-align: center;
+  --rule-top: 0;
+  --rule-bottom: 0;
+
+  /* 14. 表面与装饰插槽 */
+  --surface-line: 0px solid transparent;
+  --glass: 0px;
+  --card-tilt: -.4deg;
+  --tex: none;
+  --badge-line: solid;
+  --deco-banner: none;
+  --deco-corner: none;
+  --deco-stamp-rotate: -2deg;
+
+  /* 15. 装饰位 */
+  --fx-awning: none;
+  --fx-title: none;
+  --fx-card: sticker;
+  --fx-code: sticker;
+  --fx-badge: pill;
+  --fx-divider: none;
+  --fx-press: none;
+  --fx-bg: none;
+
+  /* 16. 选中态：整圈描边 + 淡蓝底 */
+  --sel-w: 2.5px;
+  --sel-c: var(--ac);
+  --sel-mix: 42%;
+}

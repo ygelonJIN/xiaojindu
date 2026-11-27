@@ -1,0 +1,131 @@
+/* ==========================================================================
+   主题 · 粉（Candy · 清透白桃）
+   ==========================================================================
+   告别廉价 AI 荧光粉与脏渐变：
+   - 底色是干净的暖白桃米色（低饱和度、高明度），卡片是 100% 纯白（不做斜向粉渐变刷色）。
+   - 文字采用深烘焙可可棕红（高对比、温和耐看），强调色是清透草莓红。
+   - 卡片靠精细的 1px 暖雾粉边 + 干净的垂直柔影立住层次，选中态清晰醒目。
+   ========================================================================== */
+
+[data-skin="pink"] {
+  /* 1. 面 */
+  --bg: oklch(97.8% .012 15);
+  --bg-2: oklch(95.4% .022 12);
+  --sf: oklch(100% 0 0);
+  --sf-2: oklch(96.4% .016 14);
+  --sf-3: oklch(93.6% .026 12);
+  --sf-inv: oklch(23.0% .045 12);
+  --sf-glass: oklch(98.5% .010 15 / .90);
+
+  /* 2. 线 */
+  --ln: oklch(91.5% .020 14);
+  --ln-2: oklch(78.0% .055 12);
+  --ln-w: 1px;
+  --ln-w-heavy: 2px;
+  --ln-style: solid;
+
+  /* 3. 字色（深可可棕，不再全页发紫发粉） */
+  --tx: oklch(22.0% .035 15);
+  --tx-2: oklch(44.0% .040 15);
+  --tx-3: oklch(56.0% .038 15);
+  --tx-inv: oklch(100% 0 0);
+
+  /* 4. 强调（草莓珊瑚红，干净利落） */
+  --ac: oklch(55.0% .200 12);
+  --ac-2: oklch(48.0% .190 12);
+  --ac-3: oklch(65.0% .150 45);
+  --ac-soft: oklch(94.8% .035 12);
+  --ac-ring: oklch(55.0% .200 12 / .20);
+  --ac-ink: oklch(100% 0 0);
+
+  /* 5. 状态 */
+  --ok: oklch(50.0% .140 158);
+  --ok-soft: oklch(94.8% .032 158);
+  --wn: oklch(58.0% .145 70);
+  --wn-soft: oklch(95.2% .038 70);
+  --dg: oklch(52.0% .200 18);
+  --dg-soft: oklch(94.5% .035 18);
+
+  /* 6. 形 */
+  --r-1: 12px;
+  --r-2: 18px;
+  --r-3: 24px;
+  --r-full: 999px;
+  --r-btn: 14px;
+  --r-tag: 8px;
+
+  /* 7. 影：干净利落的现代卡片柔影 */
+  --sh-1: 0 2px 6px oklch(30% .04 15 / .05),
+          0 1px 2px oklch(30% .04 15 / .04);
+  --sh-2: 0 8px 20px oklch(30% .05 15 / .08),
+          0 2px 6px oklch(30% .04 15 / .04);
+  --sh-3: 0 20px 44px oklch(25% .05 15 / .12);
+  --sh-ac: 0 4px 12px oklch(55% .20 12 / .24);
+  --sh-float: 0 12px 30px oklch(22% .05 15 / .22);
+
+  /* 8. 字体 */
+  --ff: var(--font-round);
+  --ff-d: var(--font-round);
+  --ff-n: var(--font-round);
+  --fs-hero: 34px;
+  --fs-code-sm: 22px;
+
+  /* 9. 字重 */
+  --fw-r: 400;
+  --fw-m: 500;
+  --fw-b: 700;
+  --fw-x: 800;
+
+  /* 10. 字距与行高 */
+  --tr-d: -.018em;
+  --tr-code: 0em;
+  --lh-t: 1.08;
+  --lh-n: 1.55;
+
+  /* 11. 动效 */
+  --d-1: 160ms;
+  --d-2: 260ms;
+  --d-3: 400ms;
+  --e-1: var(--ease-out-3);
+  --e-2: var(--ease-in-out-3);
+  --e-pop: var(--ease-spring-2);
+
+  /* 12. 密度与列表渐隐 */
+  --pad: var(--sp-7);
+  --gap: var(--sp-4);
+  --fade-size: var(--fade-edge-md);
+  --list-pad-b: 92px;
+
+  /* 13. 取餐码 */
+  --code-size: 76px;
+  --code-fw: 800;
+  --code-shadow: none;
+  --code-align: center;
+  --rule-top: 0;
+  --rule-bottom: 0;
+
+  /* 14. 表面与装饰插槽 */
+  --surface-line: 1px solid var(--ln);
+  --glass: 10px;
+  --card-tilt: 0deg;
+  --tex: none;
+  --badge-line: solid;
+  --deco-banner: none;
+  --deco-corner: none;
+  --deco-stamp-rotate: 0deg;
+
+  /* 15. 装饰位（不用花哨背景和渐变刷卡，靠干净圆角与微弹手感区分） */
+  --fx-awning: none;
+  --fx-title: none;
+  --fx-card: none;
+  --fx-code: none;
+  --fx-badge: pill;
+  --fx-divider: none;
+  --fx-press: bounce;
+  --fx-bg: none;
+
+  /* 16. 选中态：整圈描边 + 柔粉底 */
+  --sel-w: 2.5px;
+  --sel-c: var(--ac);
+  --sel-mix: 45%;
+}

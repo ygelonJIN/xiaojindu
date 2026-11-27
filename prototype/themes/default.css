@@ -1,0 +1,128 @@
+/* ==========================================================================
+   主题 · 默认（Swiss · 瑞士国际主义）
+   ==========================================================================
+   刻意最克制的一套：暖白纸、近黑字、一根红。没有圆角、没有阴影、没有渐变。
+   版面靠三件事立住：超大字号、负字距、大量留白与 1px 发丝线。
+   红线：红只出现在"必须被看见"的地方——取餐码、主按钮、当前 tab。别处一律黑灰。
+   ========================================================================== */
+
+[data-skin="default"] {
+  /* 1. 面 */
+  --bg: oklch(98.5% .003 90);
+  --bg-2: oklch(95.5% .004 90);
+  --sf: oklch(100% 0 0);
+  --sf-2: oklch(96.0% .004 90);
+  --sf-3: oklch(92.5% .006 90);
+  --sf-inv: oklch(15.0% 0 0);
+  --sf-glass: oklch(98.5% .003 90 / .90);
+
+  /* 2. 线 */
+  --ln: oklch(88.5% 0 0);
+  --ln-2: oklch(16.0% 0 0);
+  --ln-w: 1px;
+  --ln-w-heavy: 2px;
+  --ln-style: solid;
+
+  /* 3. 字色 */
+  --tx: oklch(15.0% 0 0);
+  --tx-2: oklch(42.0% 0 0);
+  --tx-3: oklch(58.0% 0 0);
+  --tx-inv: oklch(100% 0 0);
+
+  /* 4. 强调（预留 --ac-3 供节日主题扩展） */
+  --ac: oklch(53.5% .225 27);
+  --ac-2: oklch(44.0% .210 27);
+  --ac-3: oklch(15.0% 0 0);
+  --ac-soft: oklch(96.0% .028 27);
+  --ac-ring: oklch(53.5% .225 27 / .20);
+  --ac-ink: oklch(100% 0 0);
+
+  /* 5. 状态 */
+  --ok: oklch(48.0% .135 155);
+  --ok-soft: oklch(95.0% .028 155);
+  --wn: oklch(56.0% .140 70);
+  --wn-soft: oklch(95.5% .032 70);
+  --dg: oklch(53.5% .225 27);
+  --dg-soft: oklch(95.5% .030 27);
+
+  /* 6. 形（全部直角） */
+  --r-1: 0px;
+  --r-2: 0px;
+  --r-3: 0px;
+  --r-full: 0px;
+  --r-btn: 0px;
+  --r-tag: 0px;
+
+  /* 7. 影（零阴影，纯平面） */
+  --sh-1: none;
+  --sh-2: none;
+  --sh-3: none;
+  --sh-ac: none;
+  --sh-float: 0 -1px 0 oklch(16% 0 0), 0 14px 32px oklch(15% 0 0 / .14);
+
+  /* 8. 字体 */
+  --ff: var(--font-grote);
+  --ff-d: var(--font-grote);
+  --ff-n: var(--font-grote);
+  --fs-hero: 38px;
+  --fs-code-sm: 24px;
+
+  /* 9. 字重 */
+  --fw-r: 400;
+  --fw-m: 500;
+  --fw-b: 600;
+  --fw-x: 700;
+
+  /* 10. 字距与行高 */
+  --tr-d: -.045em;
+  --tr-code: -.04em;
+  --lh-t: .96;
+  --lh-n: 1.5;
+
+  /* 11. 动效 */
+  --d-1: 100ms;
+  --d-2: 180ms;
+  --d-3: 300ms;
+  --e-1: var(--ease-out-5);
+  --e-2: var(--ease-out-5);
+  --e-pop: var(--ease-out-5);
+
+  /* 12. 密度与列表渐隐 */
+  --pad: var(--sp-8);
+  --gap: var(--sp-4);
+  --fade-size: var(--fade-edge-md);
+  --list-pad-b: 88px;
+
+  /* 13. 取餐码 */
+  --code-size: 88px;
+  --code-fw: 300;
+  --code-shadow: none;
+  --code-align: start;
+  --rule-top: 2px solid var(--ln-2);
+  --rule-bottom: 1px solid var(--ln);
+
+  /* 14. 表面与装饰插槽（平时完全静默，节日主题按需点亮） */
+  --surface-line: 1px solid var(--ln);
+  --glass: 0px;
+  --card-tilt: 0deg;
+  --tex: none;
+  --badge-line: solid;
+  --deco-banner: none;
+  --deco-corner: none;
+  --deco-stamp-rotate: 0deg;
+
+  /* 15. 装饰位：只保留标题顶线与取餐码上下线，其余一律 none */
+  --fx-awning: none;
+  --fx-title: bar;
+  --fx-card: none;
+  --fx-code: rule;
+  --fx-badge: none;
+  --fx-divider: none;
+  --fx-press: none;
+  --fx-bg: none;
+
+  /* 16. 选中态：朱砂整圈描边（直角）+ 淡红纸底 */
+  --sel-w: 2px;
+  --sel-c: var(--ac);
+  --sel-mix: 34%;
+}
