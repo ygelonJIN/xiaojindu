@@ -128,4 +128,10 @@
   --sel-w: 2.5px;
   --sel-c: var(--ac);
   --sel-mix: 45%;
+
+  /* 17. 盲盒礼券（金铜，和草莓强调色、可可底色都拉开） */
+  --mys-face: oklch(97.8% .022 70);
+  --mys-line: oklch(60.0% .130 65);
+  --mys-band: oklch(60.0% .130 65);
+  --mys-ink: oklch(100% 0 0);
 }

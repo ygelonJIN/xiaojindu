@@ -48,6 +48,7 @@ window.addEventListener('load', function () {
   <div class="spacer"></div>
 
   <div class="tb-group">
+    <button class="pill" id="resetDemoBtn" type="button" title="重置所有演示数据">↺ 重置数据</button>
     <i>视图</i>
     <button class="pill" id="modeSingle" type="button" aria-pressed="true">单页</button>
     <button class="pill" id="modeGallery" type="button" aria-pressed="false">对比</button>
@@ -69,7 +70,7 @@ window.addEventListener('load', function () {
 
     <div class="phone-body">
 
-      <!-- [Screen 1] 首页：固定大标题头部 + 独立商品列表滑动（上下动态渐隐） + 可展开浮动购物车 -->
+      <!-- [Screen 1] 首页：固定大标题头部 + 独立商品列表滑动 + 可展开浮动购物车 -->
       <section class="sc" data-sc="home" data-on>
         <div class="page-top">
           <h1 class="shop" id="studentShopName">小金肚</h1>
@@ -79,48 +80,20 @@ window.addEventListener('load', function () {
           </div>
 
           <div class="notice" id="studentNoticeBox">
-            <b>今日有冰粉</b>，卖完收摊。付款后出 4 位码，到摊直接报码。
+            <b>今日有冰粉</b>，卖完收摊。支持自选取餐时间与自定义 4 位取餐码。
           </div>
 
           <div class="sec-head">
-            <h2>今日卖点</h2>
-            <span class="sec-note" id="menuCountNote">今天 7 样</span>
+            <h2>今日卖点 <em id="menuCountNote">8 样</em></h2>
           </div>
         </div>
 
         <div class="feed-viewport">
           <div class="feed-scroll scroll-fade" id="feedScroll"></div>
-
-          <!-- 点击购物车展开的遮罩与明细抽屉 -->
-          <div class="cart-backdrop" id="cartBackdrop"></div>
-          <div class="cart-sheet" id="cartSheet" aria-label="已选商品明细">
-            <div class="cart-sheet-head">
-              <span>已选商品</span>
-              <button class="back-btn" id="cartClearBtn" type="button" style="color:var(--dg)">清空购物车</button>
-            </div>
-            <div class="cart-sheet-list scroll-fade" id="cartSheetList"></div>
-          </div>
-
-          <!-- 底部浮动购物车栏（点左侧区域展开/收起明细） -->
-          <div class="cart-dock" id="cartDock" aria-live="polite">
-            <div class="cart-info" id="cartToggleBtn" role="button" tabindex="0" aria-expanded="false">
-              <div class="cart-badge" id="cartTotalQty">0</div>
-              <div class="cart-sum">
-                <div class="cart-price-line">
-                  <div class="cart-price"><small>¥</small><span id="cartTotalPrice">0</span></div>
-                  <span class="cart-expand-hint" id="cartExpandHint">▲ 点击展开</span>
-                </div>
-                <div class="cart-items-preview" id="cartPreviewText">未选购商品</div>
-              </div>
-            </div>
-            <div class="cart-actions">
-              <button class="cart-go" id="cartCheckoutBtn" type="button">去付款 →</button>
-            </div>
-          </div>
         </div>
       </section>
 
-      <!-- [Screen 2] 付款页：固定大标题 + 滚动渐隐 -->
+      <!-- [Screen 2] 付款页：金额 + 预计来取时间（唯一入口） + 收款码 -->
       <section class="sc" data-sc="pay">
         <div class="page-top">
           <div class="page-top-row">
@@ -128,15 +101,18 @@ window.addEventListener('load', function () {
             <button class="back-btn" type="button" data-jump="home">← 返回改商品</button>
           </div>
           <div class="shop-sub">
-            <span>付款成功后生成 4 位取餐码</span>
+            <span>付款成功后可 10 秒内选择自定义 4 位取餐码，或直接随机生成</span>
           </div>
         </div>
 
-        <div class="scroll-fade" style="padding-block-end:var(--sp-8)">
+        <div class="pay-body">
           <div class="pay-head">
             <div class="kicker">应付金额</div>
             <div class="amount"><small>¥</small><span id="payAmountNum">0</span></div>
           </div>
+
+          <!-- 预计来取时间（预点单）唯一设置入口 -->
+          <div class="eta-picker-card" id="payEtaPickerBox"></div>
 
           <div class="order-mini" id="payOrderList"></div>
 
@@ -150,44 +126,132 @@ window.addEventListener('load', function () {
             <span class="track"><span class="fill"></span></span>
             <span>内有效</span>
           </div>
+        </div>
 
-          <button class="cta" id="confirmPayBtn" type="button">我付好了 → 出取餐码</button>
+        <!-- 付款按钮常驻底部，不随内容滚动 -->
+        <div class="pay-cta-bar">
+          <button class="cta" id="confirmPayBtn" type="button">我付好了 → 生成取餐码</button>
         </div>
       </section>
 
-      <!-- [Screen 3] 取餐码页：固定大标题 + 滚动渐隐 -->
+      <!-- [Screen 3] 取餐码页：10 秒选择 / 20 秒自定义 + 鲜活大图凭证（永不划线） -->
       <section class="sc" data-sc="code">
         <div class="page-top">
-          <div class="page-top-row">
-            <h1 class="shop">取餐码</h1>
-            <span class="sec-note" id="heroCodeStatus">待取</span>
-          </div>
+          <h1 class="shop">取餐码</h1>
           <div class="shop-sub">
-            <span>到摊报 4 位码核验即取，不用排队叫号</span>
+            <span>到摊报 4 位码核验即取 · 支持数字与全部字母</span>
           </div>
         </div>
 
-        <div class="scroll-fade">
+        <div class="code-viewport">
           <div class="code-stage">
-            <div class="code-hero">
-              <div class="code-label">PICKUP CODE</div>
+
+            <!-- 阶段 A：付款后 10 秒内决定「自定义」还是「随机」 -->
+            <div class="code-claim-card" id="codeClaimBox" hidden>
+              <div class="claim-top">
+                <span class="claim-badge">仅 1 次自定义机会</span>
+                <span class="claim-countdown-txt" id="claimCountdownTxt">10s 后自动随机</span>
+              </div>
+
+              <div class="claim-bar-track">
+                <div class="claim-bar-fill" id="claimBarFill"></div>
+              </div>
+
+              <!-- 模式 1：10 秒二选一 -->
+              <div class="claim-choice-panel" id="claimChoicePanel">
+                <div class="claim-title">
+                  <span>想自己定一个好记的</span>
+                  <span>4 位取餐码吗？</span>
+                </div>
+                <div class="claim-sub">支持 0-9 与 A-Z，不重复即可。不点的话，到时自动随机出一个。</div>
+
+                <div class="claim-actions">
+                  <button class="claim-option" id="startCustomCodeBtn" type="button">
+                    <span class="claim-option-icon">✎</span>
+                    <span class="claim-option-text">
+                      <b>我要自定义</b>
+                      <small>20 秒内输入并锁定</small>
+                    </span>
+                  </button>
+                  <button class="claim-option is-quiet" id="instantRandomCodeBtn" type="button">
+                    <span class="claim-option-icon">🎲</span>
+                    <span class="claim-option-text">
+                      <b>直接随机给</b>
+                      <small><span id="claimSecNum">10</span> 秒后自动随机</small>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 模式 2：20 秒内输入并锁定自定义 4 位码 -->
+              <div class="claim-input-panel" id="claimInputPanel" hidden>
+                <div class="claim-title">
+                  <span>输入 4 位专属取餐码</span>
+                  <span class="is-sub">（0-9 与 A-Z，锁定后不可改）</span>
+                </div>
+                <div class="claim-input-row">
+                  <input class="claim-code-input" id="customCodeInput" type="text" maxlength="4"
+                         placeholder="4 位码" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                  <button class="mini-btn claim-dice-btn" id="fillSampleCustomBtn" type="button">换一个</button>
+                </div>
+                <div class="claim-check-feedback" id="customCodeFeedback">请输入 4 位数字或英文字母</div>
+                <div class="claim-actions">
+                  <button class="cta claim-lock-btn" id="lockCustomCodeBtn" type="button">
+                    ✓ 确认锁定此取餐码
+                  </button>
+                  <button class="ghost claim-fallback-btn" id="fallbackRandomCodeBtn" type="button">
+                    算了，直接随机给一个
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 阶段 B：已定格的 4 位取餐码鲜活主卡片（永不划线！） -->
+            <div class="code-hero" id="heroCodeCard">
+              <div class="code-card-head">
+                <div class="code-label">PICKUP CODE · 凭码取餐</div>
+                <span class="code-origin-tag" id="heroCodeOriginTag">随机码</span>
+              </div>
+
               <div class="code-digits" id="heroCodeDigits" aria-label="4位取餐码">
                 <span style="--i:0">A</span>
                 <span style="--i:1">2</span>
                 <span style="--i:2">B</span>
                 <span style="--i:3">7</span>
               </div>
-              <div class="code-meta" id="heroCodeMeta">待取 · 第 <b>27</b> 单 · 刚刚付款</div>
-              <div class="code-items-box" id="heroCodeItems">烤肠 × 1</div>
+
+              <!-- 一句话签文：紧贴四位数字下方 -->
+              <p class="code-slip" id="heroCodeSlip">刚出锅的都在等你，今晚允许早点回宿舍躺平。</p>
+
+              <!-- 预计取餐时间：全页唯一一处 -->
+              <div class="code-eta-banner" id="heroCodeEtaBanner">
+                <span class="eta-banner-label">取餐时间</span>
+                <b id="heroCodeEtaText">17:30 来取</b>
+              </div>
+
+              <!-- 订单内容：金额、商品、付款时间，显著化 -->
+              <div class="code-order-box">
+                <div class="code-order-top">
+                  <span class="code-order-amount"><small>¥</small><b id="heroOrderTotal">14</b></span>
+                  <span class="code-order-time" id="heroCodeMeta">16:39 付款 · 第 27 单</span>
+                </div>
+                <div class="code-items-box" id="heroCodeItems">烤肠 × 2 · 手抓饼 × 1</div>
+              </div>
+
+              <div class="code-reminder-bar" id="heroCodeActions">
+                <span class="code-save-tip">建议截图或记牢这 4 位码，到摊直接报码</span>
+                <button class="mini-btn" id="copyCodeBtn" type="button">复制码</button>
+              </div>
             </div>
 
-            <ul class="code-steps">
-              <li><i>1</i> 到摊位，把 4 位码报给摊主</li>
-              <li><i>2</i> 摊主输码，一次核验</li>
-              <li><i>3</i> 取走商品，这单结束</li>
-            </ul>
-
-            <button class="ghost" type="button" data-jump="home" style="margin-inline:0;width:100%">回首页继续点单</button>
+            <!-- 原型演示辅助 -->
+            <div class="code-demo-switcher">
+              <div class="code-demo-head">
+                <span>原型预览切换</span>
+                <button class="mini-btn" id="retriggerCustomFlowBtn" type="button">⏱ 重新体验自定义出码</button>
+              </div>
+              <div class="code-demo-pills" id="studentCodeDemoPills"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -205,48 +269,48 @@ window.addEventListener('load', function () {
           <div class="soon-wrap">
             <div class="soon-badge">玩</div>
             <h2>马上就来</h2>
-            <p>本期只做「点单 + 付款 + 4 位取餐码」，互动玩法后续开放。</p>
+            <p>本期只做「点单 + 预计时间 + 4 位自定义/随机取餐码」，互动玩法后续开放。</p>
             <button class="ghost" type="button" data-jump="home" style="width:auto;padding-inline:var(--sp-6)">回首页点单</button>
           </div>
         </div>
       </section>
 
-      <!-- [Screen 5] 我的页：固定大标题「我的」（与首页「小金肚」同级，绝不随列表滚走）+ 独立滚动渐隐 -->
-      <section class="sc" data-sc="mine">
-        <div class="page-top">
-          <h1 class="shop">我的</h1>
-          <div class="shop-sub">
-            <span>点订单可随时调出 4 位取餐码 · 已完成自动划掉</span>
-          </div>
+
+      <!-- 购物车三层：遮罩 / 明细抽屉 / 底部结算栏（挂在 .phone-body 下，遮罩才能盖满全屏） -->
+
+      <!-- 点击购物车展开的已选明细抽屉 -->
+      <div class="cart-backdrop" id="cartBackdrop"></div>
+      <div class="cart-sheet" id="cartSheet" aria-label="已选商品明细">
+        <div class="cart-sheet-head">
+          <span>已选商品</span>
+          <button class="back-btn" id="cartClearBtn" type="button" style="color:var(--dg)">清空购物车</button>
         </div>
+        <div class="cart-sheet-list scroll-fade" id="cartSheetList"></div>
+      </div>
 
-        <div class="scroll-fade">
-          <div class="mine-scroll-inner">
-            <div>
-              <div class="sec-head" style="margin-block-start:0">
-                <h2>待取</h2>
-                <span class="sec-note" id="minePendingCount">0 单</span>
-              </div>
-              <div id="minePendingList" style="display:flex;flex-direction:column;gap:var(--gap);margin-block-start:var(--sp-2)"></div>
-            </div>
-
-            <div>
-              <div class="sec-head" style="margin-block-start:0">
-                <h2>已完成</h2>
-                <span class="sec-note" id="mineDoneCount">0 单</span>
-              </div>
-              <div id="mineDoneList" style="display:flex;flex-direction:column;gap:var(--gap);margin-block-start:var(--sp-2)"></div>
-            </div>
-
-            <div class="setting-box">
-              <div class="setting-row">
-                <span>重置演示数据</span>
-                <button class="mini-btn" id="resetDemoBtn" type="button">恢复默认</button>
-              </div>
-            </div>
-          </div>
+      <!-- 底部浮动购物车栏（全屏视觉最显著锚点） -->
+      <div class="cart-dock" id="cartDock" aria-live="polite">
+        <div class="cart-info" id="cartToggleBtn" role="button" tabindex="0" aria-expanded="false">
+        <span class="cart-badge" id="cartTotalQty">0</span>
+        <span class="cart-sum">
+          <span class="cart-price-line">
+            <span class="cart-price"><small>¥</small><span id="cartTotalPrice">0</span></span>
+            <span class="cart-count-hint" id="cartCountHint">共 0 件</span>
+          </span>
+          <span class="cart-items-preview" id="cartPreviewText">未选购商品</span>
+        </span>
+        <span class="cart-expand-chip" id="cartExpandHint">
+          <span class="chip-label">明细</span>
+          <svg class="chip-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5"/></svg>
+        </span>
         </div>
-      </section>
+        <div class="cart-actions">
+        <button class="cart-go" id="cartCheckoutBtn" type="button">
+          去付款
+          <svg class="go-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 8 6l-4 3.5"/></svg>
+        </button>
+        </div>
+      </div>
 
       <!-- 底部固定三 Tab -->
       <nav class="tabbar" aria-label="底部导航">
@@ -254,14 +318,14 @@ window.addEventListener('load', function () {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>
           首页
         </button>
+        <button class="tab" type="button" aria-selected="false" data-tab="code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+          取餐码
+          <span class="tab-dot" id="codeTabBadge" hidden>A2B7</span>
+        </button>
         <button class="tab" type="button" aria-selected="false" data-tab="play">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5L4.5 11 10 9z"/></svg>
           玩法
-        </button>
-        <button class="tab" type="button" aria-selected="false" data-tab="mine">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
-          我的
-          <span class="tab-dot" id="mineTabBadge" hidden>0</span>
         </button>
       </nav>
     </div>
@@ -271,7 +335,6 @@ window.addEventListener('load', function () {
   <div class="tablet" id="tablet" hidden>
     <div class="awning-bar" aria-hidden="true"></div>
 
-    <!-- 摊主端通用固定顶栏 -->
     <div class="owner-topbar">
       <div class="owner-brand">
         <h2 id="ownerBrandName">小金肚</h2>
@@ -302,7 +365,7 @@ window.addEventListener('load', function () {
       </div>
     </div>
 
-    <!-- [Owner 1] 队列（固定筛选头 + 独立渐隐滚动列表 + 底部大刷新按钮） -->
+    <!-- [Owner 1] 队列：按预计取餐时间排序 -->
     <section class="sc" data-sc="queue">
       <div class="queue-page-body">
         <div class="owner-toolbar">
@@ -312,7 +375,7 @@ window.addEventListener('load', function () {
             <button class="pill" type="button" data-qfilter="pending_pay" aria-pressed="false">待付款</button>
             <button class="pill" type="button" data-qfilter="completed" aria-pressed="false">已完成</button>
           </div>
-          <span class="sec-note" id="queueSyncTime">最新同步：刚刚</span>
+          <span class="sec-note" id="queueSyncTime">按取餐时间排序 · 最新同步：刚刚</span>
         </div>
 
         <div class="qlist-scroll scroll-fade">
@@ -327,47 +390,65 @@ window.addEventListener('load', function () {
       </div>
     </section>
 
-    <!-- [Owner 2] 输码核验（左右 100% 全高；无任何左侧小竖条；右侧极简呈现该笔订单） -->
+    <!-- [Owner 2] 输码核验：数字键盘 + 系统键盘输字母 -->
     <section class="sc" data-sc="verify">
-      <div class="verify-layout">
-        <div class="verify-box">
-          <div>
-            <h3>输取餐码</h3>
-            <p>一码一取，核验后失效</p>
-          </div>
-
-          <div class="vin" id="vin">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-
-          <div class="kp" id="kp">
-            <button type="button" data-k="1">1</button>
-            <button type="button" data-k="2">2</button>
-            <button type="button" data-k="3">3</button>
-            <button type="button" data-k="A">A</button>
-            <button type="button" data-k="4">4</button>
-            <button type="button" data-k="5">5</button>
-            <button type="button" data-k="6">6</button>
-            <button type="button" data-k="B">B</button>
-            <button type="button" data-k="7">7</button>
-            <button type="button" data-k="8">8</button>
-            <button type="button" data-k="9">9</button>
-            <button type="button" data-k="C">C</button>
-            <button type="button" data-k="clr">清</button>
-            <button type="button" data-k="0">0</button>
-            <button type="button" data-k="del">⌫</button>
-            <button type="button" data-k="D">D</button>
+      <div class="verify-page-wrap">
+        <div class="verify-demo-bar">
+          <span class="verify-demo-label">模板数据预览：</span>
+          <div class="verify-demo-pills" id="verifyTemplateBar">
+            <button class="pill" type="button" data-vtpl="3742">✓ 待取 · 指定时间 (3742)</button>
+            <button class="pill" type="button" data-vtpl="LOVE">✓ 自定义字母码 · 含盲盒 (LOVE)</button>
+            <button class="pill" type="button" data-vtpl="8061">✓ 待取 · 立即到摊 (8061)</button>
+            <button class="pill" type="button" data-vtpl="4802">⚠ 已核验防重 (4802)</button>
+            <button class="pill" type="button" data-vtpl="9999">✕ 输错无此单 (9999)</button>
+            <button class="pill" type="button" data-vtpl="">○ 待输入空态</button>
           </div>
         </div>
 
-        <div class="verdict-card" id="verdictCard"></div>
+        <div class="verify-layout">
+          <div class="verify-box">
+            <div class="verify-box-head">
+              <div>
+                <h3>输取餐码</h3>
+                <p>一码一取 · 字母用键盘输入</p>
+              </div>
+              <button class="mini-btn" id="clearVerifyInputBtn" type="button">清空</button>
+            </div>
+
+            <div class="vin-wrap">
+              <div class="vin" id="vin">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <input class="verify-direct-input" id="verifyDirectInput" type="text" maxlength="4"
+                     placeholder="点这里用键盘输字母，如 LOVE / 0520"
+                     autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+
+            <div class="kp" id="kp">
+              <button type="button" data-k="1">1</button>
+              <button type="button" data-k="2">2</button>
+              <button type="button" data-k="3">3</button>
+              <button type="button" data-k="4">4</button>
+              <button type="button" data-k="5">5</button>
+              <button type="button" data-k="6">6</button>
+              <button type="button" data-k="7">7</button>
+              <button type="button" data-k="8">8</button>
+              <button type="button" data-k="9">9</button>
+              <button type="button" data-k="clr" class="kp-fn">清</button>
+              <button type="button" data-k="0">0</button>
+              <button type="button" data-k="del" class="kp-fn">⌫</button>
+            </div>
+          </div>
+
+          <div class="verdict-card" id="verdictCard"></div>
+        </div>
       </div>
     </section>
 
-    <!-- [Owner 3] 现金快速记账（左右全高 + 滚动渐隐） -->
+    <!-- [Owner 3] 现金快速记账 -->
     <section class="sc" data-sc="cash">
       <div class="cash-layout">
         <div class="cash-left-col">
@@ -403,7 +484,7 @@ window.addEventListener('load', function () {
       </div>
     </section>
 
-    <!-- [Owner 4] 商品与商家管理（左右全高 + 滚动渐隐） -->
+    <!-- [Owner 4] 商品与商家管理：拖拽排序 + 盲盒直接添加 -->
     <section class="sc" data-sc="manage">
       <div class="manage-layout">
         <div class="manage-card">
@@ -421,7 +502,7 @@ window.addEventListener('load', function () {
 
           <div class="field-group">
             <label for="inputShopNotice">今日公告（学生端首页展示）</label>
-            <textarea class="text-input" id="inputShopNotice" rows="3" style="resize:none">今日有冰粉，卖完收摊。付款后出 4 位码，到摊直接报码。</textarea>
+            <textarea class="text-input" id="inputShopNotice" rows="3" style="resize:none">今日有冰粉，卖完收摊。支持自选取餐时间与自定义 4 位取餐码。</textarea>
           </div>
 
           <div class="setting-row" style="margin-block-start:auto;padding-block-start:var(--sp-3);border-block-start:1px solid var(--ln)">
@@ -432,26 +513,27 @@ window.addEventListener('load', function () {
 
         <div class="manage-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)">
-            <h3>商品管理（可设招牌/上新/自定义标签/取消标签）</h3>
-            <span class="sec-note">实时同步至首页与现金记账</span>
+            <h3>商品管理（拖动左侧把手排序）</h3>
+            <span class="sec-note">首页与现金记账按此顺序展示</span>
           </div>
 
           <div class="menu-manage-list scroll-fade" id="menuManageList"></div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr 72px 86px auto;gap:var(--sp-2);padding-block-start:var(--sp-2);border-block-start:1px solid var(--ln)">
+          <div class="manage-add-row">
             <input class="text-input" id="newProdName" type="text" placeholder="新商品名">
             <input class="text-input" id="newProdSub" type="text" placeholder="描述">
             <input class="text-input" id="newProdPrice" type="number" placeholder="¥价格">
             <input class="text-input" id="newProdTag" type="text" placeholder="标签(可选)">
-            <button class="mini-btn go" id="addNewProdBtn" type="button">+ 添加</button>
+            <button class="add-btn" id="addNewProdBtn" type="button">+ 添加商品</button>
+            <button class="add-btn is-mystery" id="addMysteryBtn" type="button">+ 添加盲盒</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- [Owner 5] 数据与对账（固定日期切换头 + 独立渐隐滚动内容） -->
+    <!-- [Owner 5] 数据与对账（全高） -->
     <section class="sc" data-sc="recon">
-      <div style="padding:var(--sp-4) var(--pad) 0;flex:0 0 auto">
+      <div class="recon-fixed-head">
         <div class="recon-header-bar">
           <div class="filter-group" id="reconGranularityTabs">
             <button class="pill" type="button" data-gran="day" aria-pressed="true">按日查看</button>
@@ -462,8 +544,8 @@ window.addEventListener('load', function () {
         </div>
       </div>
 
-      <div class="scroll-fade">
-        <div class="recon-layout" style="padding-block-start:var(--sp-4)">
+      <div class="scroll-fade recon-scroll">
+        <div class="recon-layout">
           <div class="kpi-grid">
             <div class="kpi-card">
               <span id="kpiLabelOrders">总单量</span>
@@ -530,7 +612,7 @@ window.addEventListener('load', function () {
                 <h2 id="salesRankTitle">各商品销售情况</h2>
                 <span class="sec-note" id="topSellerNote">卖得最好：—</span>
               </div>
-              <div id="salesRankList" style="display:grid;gap:var(--sp-3);margin-block-start:var(--sp-2)"></div>
+              <div id="salesRankList"></div>
             </div>
           </div>
         </div>

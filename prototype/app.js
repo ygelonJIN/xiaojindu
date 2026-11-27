@@ -10,12 +10,12 @@
     ['blue',    '蓝',   'STICKER']
   ];
 
+  /* 学生端只有 首页 / 取餐码 / 玩法 三屏；「我的·历史订单」整屏删除 */
   var SCREENS = [
     ['home',   '首页'],
     ['pay',    '付款'],
     ['code',   '取餐码'],
     ['play',   '玩法'],
-    ['mine',   '我的'],
     ['queue',  '摊主·队列'],
     ['verify', '摊主·核验'],
     ['cash',   '摊主·现金'],
@@ -25,7 +25,13 @@
 
   var TABLET_SCREENS = { queue: 1, verify: 1, cash: 1, manage: 1, recon: 1 };
   var FX_KEYS = ['awning', 'title', 'card', 'code', 'badge', 'divider', 'press', 'bg'];
-  var STORAGE_KEY = 'xiaotan_proto_v44_state';
+  var STORAGE_KEY = 'xiaotan_proto_v47_state';
+  var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
+  var CUSTOM_SECONDS = 20;  /* 点了自定义之后，输入并锁定的窗口 */
+
+  var ETA_PRESETS = [
+    { id: 'now', label: '立即到摊' }
+  ];
 
   /* ==========================================================================
      2 · 初始演示数据（店名暂定：小金肚）
@@ -35,219 +41,165 @@
       shopName: '小金肚',
       shopHours: '校门口 · 16:30 – 19:00',
       shopOpen: true,
-      notice: '今日有冰粉，卖完收摊。付款后出 4 位码，到摊直接报码。',
+      notice: '今日有冰粉，卖完收摊。支持自选取餐时间与自定义 4 位取餐码。',
       orderSeq: 28,
+      _v47: true,
       menu: [
-        { id: 'kaochang',  art: '烤', name: '烤肠',     sub: '现烤脆皮 · 椒盐 / 微辣',     price: 3,  tag: '招牌', soldOut: false, daySold: 26 },
-        { id: 'guandong',  art: '煮', name: '关东煮',   sub: '萝卜 · 鱼丸 · 昆布按串选',   price: 2,  tag: '',     soldOut: false, daySold: 38 },
-        { id: 'shouzhuab', art: '饼', name: '手抓饼',   sub: '原味 8 · 加蛋 10 · 加肠 12', price: 8,  tag: '招牌', soldOut: false, daySold: 18 },
-        { id: 'tudou',     art: '豆', name: '狼牙土豆', sub: '糖醋麻辣 · 大份 8 小份 6',   price: 6,  tag: '',     soldOut: false, daySold: 15 },
-        { id: 'roujiamo',  art: '馍', name: '肉夹馍',   sub: '老潼关酥饼 · 肥瘦自选',     price: 10, tag: '上新', soldOut: false, daySold: 14 },
-        { id: 'suanmei',   art: '汤', name: '酸梅汤',   sub: '桂花冰镇 · 500ml',           price: 5,  tag: '',     soldOut: false, daySold: 12 },
-        { id: 'bingfen',   art: '冰', name: '红糖冰粉', sub: '手搓冰粉 · 山楂糍粑',       price: 6,  tag: '上新', soldOut: true,  daySold: 20 }
+        { id: 'manghe',    art: '盒', name: '今日小金肚盲盒', sub: '随机 2 样热卖', price: 9, tag: '盲盒', soldOut: false, isMystery: true,  daySold: 19 },
+        { id: 'kaochang',  art: '烤', name: '烤肠',           sub: '现烤脆皮 · 椒盐 / 微辣',          price: 3, tag: '招牌', soldOut: false, isMystery: false, daySold: 26 },
+        { id: 'guandong',  art: '煮', name: '关东煮',         sub: '萝卜 · 鱼丸 · 昆布按串选',        price: 2, tag: '',     soldOut: false, isMystery: false, daySold: 38 },
+        { id: 'shouzhuab', art: '饼', name: '手抓饼',         sub: '原味 8 · 加蛋 10 · 加肠 12',      price: 8, tag: '招牌', soldOut: false, isMystery: false, daySold: 18 },
+        { id: 'tudou',     art: '豆', name: '狼牙土豆',       sub: '糖醋麻辣 · 大份 8 小份 6',        price: 6, tag: '',     soldOut: false, isMystery: false, daySold: 15 },
+        { id: 'roujiamo',  art: '馍', name: '肉夹馍',         sub: '老潼关酥饼 · 肥瘦自选',          price: 10, tag: '上新', soldOut: false, isMystery: false, daySold: 14 },
+        { id: 'suanmei',   art: '汤', name: '酸梅汤',         sub: '桂花冰镇 · 500ml',                price: 5, tag: '',     soldOut: false, isMystery: false, daySold: 12 },
+        { id: 'bingfen',   art: '冰', name: '红糖冰粉',       sub: '手搓冰粉 · 山楂糍粑',            price: 6, tag: '上新', soldOut: true,  isMystery: false, daySold: 20 }
       ],
       orders: [
         {
-          id: 'ORD-27',
-          seq: 27,
-          code: 'A2B7',
-          status: 'pending_pickup',
-          time: '16:39',
-          total: 14,
+          id: 'ORD-27', seq: 27, code: '3742', isCustomCode: false, etaMode: 'custom',
+          eta: '17:30', etaMin: 1050,
+          status: 'pending_pickup', time: '16:39', total: 14,
           items: [
             { id: 'kaochang', name: '烤肠', qty: 2, price: 3 },
             { id: 'shouzhuab', name: '手抓饼', qty: 1, price: 8 }
-          ]
+          ],
+          slip: '刚出锅的都在等你，今晚允许早点回宿舍躺平。'
         },
         {
-          id: 'ORD-26',
-          seq: 26,
-          code: '8C3D',
-          status: 'pending_pickup',
-          time: '16:37',
-          total: 11,
+          id: 'ORD-26', seq: 26, code: 'LOVE', isCustomCode: true, etaMode: 'now',
+          eta: '16:44', etaMin: 1004,
+          status: 'pending_pickup', time: '16:37', total: 14,
           items: [
-            { id: 'tudou', name: '狼牙土豆', qty: 1, price: 6 },
+            { id: 'manghe', name: '今日小金肚盲盒', qty: 1, price: 9, isMystery: true },
             { id: 'suanmei', name: '酸梅汤', qty: 1, price: 5 }
-          ]
+          ],
+          slip: '今天这顿吃完，DDL 自动退散。'
         },
         {
-          id: 'ORD-25',
-          seq: 25,
-          code: '5D1A',
-          status: 'pending_pickup',
-          time: '16:35',
-          total: 20,
+          id: 'ORD-25', seq: 25, code: '8061', isCustomCode: false, etaMode: 'now',
+          eta: '16:47', etaMin: 1007,
+          status: 'pending_pickup', time: '16:35', total: 20,
           items: [
             { id: 'roujiamo', name: '肉夹馍', qty: 2, price: 10 }
-          ]
+          ],
+          slip: '吃饱才有力气赶作业，今天效率翻倍。'
         },
         {
-          id: 'ORD-24',
-          seq: 24,
-          code: '',
-          status: 'pending_pay',
-          time: '16:33',
-          total: 10,
-          items: [
-            { id: 'guandong', name: '关东煮', qty: 5, price: 2 }
-          ]
+          id: 'ORD-24', seq: 24, code: '', etaMode: 'custom', eta: '18:10', etaMin: 1090,
+          status: 'pending_pay', time: '16:33', total: 10,
+          items: [{ id: 'guandong', name: '关东煮', qty: 5, price: 2 }]
         },
         {
-          id: 'ORD-23',
-          seq: 23,
-          code: '9B4C',
-          status: 'completed',
-          time: '16:28',
-          total: 11,
+          id: 'ORD-23', seq: 23, code: '4802', isCustomCode: false, etaMode: 'now',
+          eta: '16:28', etaMin: 988,
+          status: 'completed', time: '16:28', total: 11,
           items: [
             { id: 'kaochang', name: '烤肠', qty: 1, price: 3 },
             { id: 'shouzhuab', name: '手抓饼', qty: 1, price: 8 }
           ]
         },
         {
-          id: 'ORD-22',
-          seq: 22,
-          code: '3A6D',
-          status: 'completed',
-          time: '16:21',
-          total: 12,
-          items: [
-            { id: 'bingfen', name: '红糖冰粉', qty: 2, price: 6 }
-          ]
+          id: 'ORD-22', seq: 22, code: '3617', isCustomCode: false, etaMode: 'now',
+          eta: '16:21', etaMin: 981,
+          status: 'completed', time: '16:21', total: 12,
+          items: [{ id: 'bingfen', name: '红糖冰粉', qty: 2, price: 6 }]
         }
       ],
       cashLogs: [
         {
-          id: 'CASH-02',
-          time: '16:34',
-          total: 11,
-          summary: '烤肠×1 · 手抓饼×1',
+          id: 'CASH-02', time: '16:34', total: 11, summary: '烤肠×1 · 手抓饼×1',
           items: [
             { id: 'kaochang', name: '烤肠', qty: 1, price: 3 },
             { id: 'shouzhuab', name: '手抓饼', qty: 1, price: 8 }
           ]
         },
         {
-          id: 'CASH-01',
-          time: '16:25',
-          total: 6,
-          summary: '狼牙土豆×1',
-          items: [
-            { id: 'tudou', name: '狼牙土豆', qty: 1, price: 6 }
-          ]
+          id: 'CASH-01', time: '16:25', total: 6, summary: '狼牙土豆×1',
+          items: [{ id: 'tudou', name: '狼牙土豆', qty: 1, price: 6 }]
         }
       ],
       reconRecords: {
         'day:2026-11-27': {
-          label: '今天（2026-11-27）',
-          isLiveToday: true,
-          supplyCost: 120,
-          actualOnline: null,
-          actualCash: null,
-          mult: 1
+          label: '今天（2026-11-27）', isLiveToday: true,
+          supplyCost: 120, actualOnline: null, actualCash: null, mult: 1
         },
         'day:2026-11-26': {
           label: '昨天（2026-11-26）',
-          onlineOrders: 52,
-          cashOrders: 16,
-          sysOnline: 486,
-          sysCash: 142,
-          supplyCost: 230,
-          actualOnline: 486,
-          actualCash: 142,
-          mult: 1.15
+          onlineOrders: 52, cashOrders: 16, sysOnline: 486, sysCash: 142,
+          supplyCost: 230, actualOnline: 486, actualCash: 142, mult: 1.15
         },
         'day:2026-11-25': {
           label: '前天（2026-11-25）',
-          onlineOrders: 46,
-          cashOrders: 12,
-          sysOnline: 418,
-          sysCash: 108,
-          supplyCost: 200,
-          actualOnline: 418,
-          actualCash: 105,
-          mult: 0.95
+          onlineOrders: 46, cashOrders: 12, sysOnline: 418, sysCash: 108,
+          supplyCost: 200, actualOnline: 418, actualCash: 105, mult: 0.95
         },
         'day:2026-11-24': {
           label: '11月24日（周一）',
-          onlineOrders: 61,
-          cashOrders: 19,
-          sysOnline: 564,
-          sysCash: 168,
-          supplyCost: 260,
-          actualOnline: 564,
-          actualCash: 168,
-          mult: 1.3
+          onlineOrders: 61, cashOrders: 19, sysOnline: 564, sysCash: 168,
+          supplyCost: 260, actualOnline: 564, actualCash: 168, mult: 1.3
         },
         'month:2026-11': {
           label: '2026年 11月（本月累计 22 天）',
-          onlineOrders: 1042,
-          cashOrders: 318,
-          sysOnline: 9680,
-          sysCash: 2740,
-          supplyCost: 4350,
-          actualOnline: 9680,
-          actualCash: 2740,
-          mult: 21
+          onlineOrders: 1042, cashOrders: 318, sysOnline: 9680, sysCash: 2740,
+          supplyCost: 4350, actualOnline: 9680, actualCash: 2740, mult: 21
         },
         'month:2026-10': {
           label: '2026年 10月（出摊 25 天）',
-          onlineOrders: 1180,
-          cashOrders: 365,
-          sysOnline: 11240,
-          sysCash: 3120,
-          supplyCost: 5100,
-          actualOnline: 11240,
-          actualCash: 3110,
-          mult: 24
+          onlineOrders: 1180, cashOrders: 365, sysOnline: 11240, sysCash: 3120,
+          supplyCost: 5100, actualOnline: 11240, actualCash: 3110, mult: 24
         },
         'month:2026-09': {
           label: '2026年 9月（开学季 26 天）',
-          onlineOrders: 1320,
-          cashOrders: 410,
-          sysOnline: 12650,
-          sysCash: 3580,
-          supplyCost: 5600,
-          actualOnline: 12650,
-          actualCash: 3580,
-          mult: 27
+          onlineOrders: 1320, cashOrders: 410, sysOnline: 12650, sysCash: 3580,
+          supplyCost: 5600, actualOnline: 12650, actualCash: 3580, mult: 27
         },
         'year:2026': {
           label: '2026年 全年累计（1–11月）',
-          onlineOrders: 9860,
-          cashOrders: 3120,
-          sysOnline: 94200,
-          sysCash: 26800,
-          supplyCost: 42600,
-          actualOnline: 94200,
-          actualCash: 26800,
-          mult: 210
+          onlineOrders: 9860, cashOrders: 3120, sysOnline: 94200, sysCash: 26800,
+          supplyCost: 42600, actualOnline: 94200, actualCash: 26800, mult: 210
         },
         'year:2025': {
           label: '2025年 全年累计',
-          onlineOrders: 8420,
-          cashOrders: 2890,
-          sysOnline: 79600,
-          sysCash: 24500,
-          supplyCost: 37800,
-          actualOnline: 79600,
-          actualCash: 24500,
-          mult: 182
+          onlineOrders: 8420, cashOrders: 2890, sysOnline: 79600, sysCash: 24500,
+          supplyCost: 37800, actualOnline: 79600, actualCash: 24500, mult: 182
         }
       }
     };
   }
 
+  /* 任何来源的 eta 一律洗成 HH:MM：历史数据里可能还留着「30 分钟后取」「立即来取」 */
+  function normalizeOrderEta(o) {
+    var raw = String(o.eta || '');
+    var m = raw.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
+    if (m) {
+      o.eta = (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2];
+    } else {
+      o.eta = String(o.time || nowTimeStr()).slice(0, 5);
+    }
+    o.etaMin = clockToMinutes(o.eta);
+    return o;
+  }
+
   function loadStore() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.menu) && parsed.reconRecords) return parsed;
+      if (!raw) return createDefaultStore();
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.menu) || !parsed.reconRecords) {
+        return createDefaultStore();
       }
-    } catch (e) {}
-    return createDefaultStore();
+      parsed.menu.forEach(function (m) { m.isMystery = !!m.isMystery; });
+      (parsed.orders || []).forEach(function (o) {
+        if (!o.slip) o.slip = rollOrderSlip(o.seq || 1);
+        if (!o.etaMode) o.etaMode = 'now';
+        o.isCustomCode = !!o.isCustomCode;
+        normalizeOrderEta(o);
+      });
+      parsed._v47 = true;
+      return parsed;
+    } catch (e) {
+      return createDefaultStore();
+    }
   }
 
   function saveStore() {
@@ -275,28 +227,43 @@
     cart: { kaochang: 1, shouzhuab: 1 },
     cartExpanded: false,
     activeOrderId: 'ORD-27',
+    freshCodeOrderId: null,
+    justVerifiedId: null,
     queueFilter: 'all',
-    verifyInput: 'A2B7',
+    verifyInput: '',
+    etaMode: 'now',
+    etaTime: '17:30',
     cashDraft: { kaochang: 2, shouzhuab: 1 },
     reconGran: 'day',
     reconKey: 'day:2026-11-27'
   };
 
-  /* 画廊对比模式的会话状态。
-     open 为真时:外层舞台不切屏、外层主题冻结,所有屏幕切换只广播给三个预览。 */
+  /* 取餐码「5 秒一次自定义」流程状态 */
+  var claim = {
+    active: false,
+    phase: 'choice',
+    orderId: null,
+    limit: CLAIM_SECONDS,
+    remaining: CLAIM_SECONDS,
+    startedAt: 0,
+    timer: null,
+    draft: '',
+    error: ''
+  };
+
   var gal = {
     built: false,
     open: false,
-    screen: 'home',      // 对比模式下三个预览共同显示的屏
-    frames: [],          // [{ skin, el, acked }]
-    seq: 0,              // 广播序号,用来核对 ack
+    screen: 'home',
+    frames: [],
+    seq: 0,
     hinted: false
   };
 
   var root = document.documentElement;
   var phone = document.getElementById('phone');
   var tablet = document.getElementById('tablet');
-  var stage = document.getElementById('stage');
+  var stageEl = document.getElementById('stage');
   var gallery = document.getElementById('gallery');
   var galGrid = document.getElementById('galGrid');
 
@@ -314,16 +281,14 @@
   }
 
   /* ==========================================================================
-     5 · 全页面通用滚动动态渐隐遮罩（任何 .scroll-fade 容器全部自动生效）
+     5 · 全页面通用滚动动态渐隐遮罩
      ========================================================================== */
   function updateOneScrollFade(el) {
     if (!el) return;
     var st = el.scrollTop;
     var maxScroll = el.scrollHeight - el.clientHeight;
-    var topFade = st > 5 ? '22px' : '0px';
-    var botFade = (maxScroll - st) > 6 ? '26px' : '0px';
-    el.style.setProperty('--fade-top', topFade);
-    el.style.setProperty('--fade-bot', botFade);
+    el.style.setProperty('--fade-top', st > 5 ? '22px' : '0px');
+    el.style.setProperty('--fade-bot', (maxScroll - st) > 6 ? '26px' : '0px');
   }
 
   function refreshAllScrollFades() {
@@ -388,13 +353,11 @@
 
   function syncScreenPills() {
     [].forEach.call(screensBox.querySelectorAll('.pill'), function (b) {
-      var sid = b.dataset.screenTo;
-      b.setAttribute('aria-pressed', String(sid === state.screen));
+      b.setAttribute('aria-pressed', String(b.dataset.screenTo === state.screen));
     });
   }
 
   function setScreen(id) {
-    // 对比模式:外层舞台不动,只把屏幕同步给三个预览
     if (gal.open) {
       state.screen = id;
       broadcastScreen(id);
@@ -405,6 +368,7 @@
 
     state.screen = id;
     state.cartExpanded = false;
+    if (id !== 'verify') state.justVerifiedId = null;
 
     [].forEach.call(document.querySelectorAll('.sc'), function (sc) {
       if (sc.dataset.sc === id) sc.setAttribute('data-on', '');
@@ -416,10 +380,12 @@
     var isTablet = !!TABLET_SCREENS[id];
     phone.hidden = isTablet;
     tablet.hidden = !isTablet;
+    /* 购物车三层只在首页出现 */
+    phone.dataset.screen = id;
 
+    /* 付款页仍归在首页 tab 下；取餐码有自己的 tab */
     [].forEach.call(document.querySelectorAll('.tab'), function (t) {
-      var on = t.dataset.tab === id ||
-               ((id === 'pay' || id === 'code') && t.dataset.tab === 'home');
+      var on = t.dataset.tab === id || (id === 'pay' && t.dataset.tab === 'home');
       t.setAttribute('aria-selected', String(on));
     });
 
@@ -432,15 +398,21 @@
     requestAnimationFrame(refreshAllScrollFades);
 
     if (id === 'code') {
-      var spans = document.querySelectorAll('#heroCodeDigits span');
-      [].forEach.call(spans, function (sp) {
-        sp.style.animation = 'none';
-        void sp.offsetWidth;
-        sp.style.animation = '';
-      });
+      replayCodeAnim();
+    } else {
+      state.freshCodeOrderId = null;
     }
 
     updateUrl();
+  }
+
+  function replayCodeAnim() {
+    var spans = document.querySelectorAll('#heroCodeDigits span');
+    [].forEach.call(spans, function (sp) {
+      sp.style.animation = 'none';
+      void sp.offsetWidth;
+      sp.style.animation = '';
+    });
   }
 
   function updateUrl() {
@@ -458,20 +430,33 @@
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
-  function generateUniquePickupCode() {
-    var chars = '1234567890ABCD';
+  /* 随机码只给纯数字；字母只可能来自学生自己定义 */
+  var CODE_CHARS = '0123456789';
+
+  function generateUniquePickupCode(excludeId) {
     var used = {};
     store.orders.forEach(function (o) {
-      if (o.code) used[o.code] = true;
+      if (o.code && o.id !== excludeId) used[o.code] = true;
     });
-    for (var attempt = 0; attempt < 200; attempt++) {
+    for (var attempt = 0; attempt < 400; attempt++) {
       var c = '';
       for (var i = 0; i < 4; i++) {
-        c += chars.charAt(Math.floor(Math.random() * chars.length));
+        c += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
       }
       if (!used[c]) return c;
     }
     return 'A8C2';
+  }
+
+  function isCodeTaken(code, excludeId) {
+    var up = String(code || '').toUpperCase();
+    return store.orders.some(function (o) {
+      return o.id !== excludeId && o.code && o.code.toUpperCase() === up;
+    });
+  }
+
+  function isValidCodeShape(code) {
+    return /^[0-9A-Z]{4}$/.test(String(code || '').toUpperCase());
   }
 
   function toast(msg) {
@@ -493,8 +478,8 @@
     var isOut = m.soldOut || !shopOpen;
     var tagHtml = '';
     if (m.tag) {
-      var isNew = m.tag === '上新';
-      tagHtml = '<span class="rtag' + (isNew ? ' new' : '') + '">' + m.tag + '</span>';
+      var tagCls = m.tag === '上新' ? ' new' : (m.isMystery || m.tag === '盲盒' ? ' mystery' : '');
+      tagHtml = '<span class="rtag' + tagCls + '">' + m.tag + '</span>';
     }
 
     var actionHtml = '';
@@ -516,7 +501,7 @@
         '</div>';
     }
 
-    return '<article class="rcard' + (isOut ? ' is-out' : '') + (qty > 0 ? ' has-qty' : '') + '" data-card-scope="' + opAttrName + '" data-item-id="' + m.id + '">' +
+    return '<article class="rcard' + (m.isMystery ? ' is-mystery' : '') + (isOut ? ' is-out' : '') + (qty > 0 ? ' has-qty' : '') + '" data-card-scope="' + opAttrName + '" data-item-id="' + m.id + '">' +
       '<div class="rart">' + m.art + '</div>' +
       '<div class="rmeta">' +
         '<div class="rname-row"><span class="rname">' + m.name + '</span>' + tagHtml + '</div>' +
@@ -529,8 +514,156 @@
     '</article>';
   }
 
+  /* 商品不再自动置顶：首页与现金记账完全按摊主拖拽出来的 store.menu 顺序 */
+  function getOrderedMenu() {
+    return store.menu.slice();
+  }
+
+  function getMysteryHintText(order) {
+    if (!order || !Array.isArray(order.items)) return '';
+    var mysteryTotal = 0;
+    var mysteryCount = 0;
+    order.items.forEach(function (it) {
+      var m = store.menu.find(function (x) { return x.id === it.id; });
+      if (it.isMystery || (m && m.isMystery)) {
+        mysteryCount += it.qty;
+        mysteryTotal += it.price * it.qty;
+      }
+    });
+    if (mysteryCount === 0) return '';
+    var picks = store.menu
+      .filter(function (m) { return !m.soldOut && !m.isMystery; })
+      .slice(0, 4)
+      .map(function (m) { return m.name; });
+    var pickTip = picks.length ? (' · 在售：' + picks.join('、')) : '';
+    return '盲盒 ×' + mysteryCount + ' · 现场挑配' + pickTip;
+  }
+
+  /* 签文只有一句话，直接贴在四位取餐码下面。 */
+  var SLIP_LINES = [
+    '刚出锅的都在等你，今晚允许早点回宿舍躺平。',
+    '吃饱才有力气赶作业，今天效率翻倍。',
+    '风再大也要吃热乎的，今天心情 +100。',
+    '不早不晚刚出锅，今天轮到你走好运。',
+    '烦心事交给明天，今晚先把烤肠吃香。',
+    '这一口热乎的，值得你多走两步来摊位。'
+  ];
+
+  function rollOrderSlip(seq) {
+    return SLIP_LINES[Math.abs(seq) % SLIP_LINES.length];
+  }
+
+  function copyText(str) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(str).catch(function () { fallbackCopy(str); });
+    }
+    fallbackCopy(str);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(str) {
+    var ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
   /* ==========================================================================
-     8 · 学生端渲染：首页 + 可点击展开的购物车抽屉
+     8 · 取餐时间（预点单）
+     ========================================================================== */
+  /* 付款页上给学生看的口径：立即到摊 / 具体时刻 */
+  function etaLabel() {
+    if (state.etaMode === 'custom') return state.etaTime;
+    return '立即到摊';
+  }
+
+  /* 落到订单上的取餐时刻：永远是一个 HH:MM，方便排序也方便摊主看 */
+  function etaClock() {
+    if (state.etaMode === 'custom') return state.etaTime || '17:30';
+    return nowTimeStr();
+  }
+
+  /* 队列排序用的分钟数：现在 → 当前时刻，15/30 分钟后 → 递加，指定时间 → 解析 HH:MM */
+  function clockToMinutes(clock) {
+    var parts = String(clock || '').split(':');
+    var h = parseInt(parts[0], 10);
+    var mi = parseInt(parts[1], 10);
+    return (isNaN(h) ? 0 : h) * 60 + (isNaN(mi) ? 0 : mi);
+  }
+
+  function etaMinutes() {
+    return clockToMinutes(etaClock());
+  }
+
+  function pad2(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  function minutesToClock(mins) {
+    var m = ((mins % 1440) + 1440) % 1440;
+    return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+  }
+
+  /* 指定时间的候选：从「现在（向上取整到 5 分钟）」起，每 20 分钟一档，共 10 档（覆盖 3 小时） */
+  function buildEtaOptions() {
+    var d = new Date();
+    var base = Math.ceil((d.getHours() * 60 + d.getMinutes()) / 5) * 5;
+    var list = [];
+    for (var i = 0; i < 10; i++) {
+      list.push(minutesToClock(base + i * 20));
+    }
+    return list;
+  }
+
+  function etaOptionsWithCurrent() {
+    var opts = buildEtaOptions();
+    if (state.etaTime && opts.indexOf(state.etaTime) < 0) opts.unshift(state.etaTime);
+    return opts;
+  }
+
+  function etaPillsHtml() {
+    var html = ETA_PRESETS.map(function (p) {
+      return '<button class="pill" type="button" data-eta="' + p.id + '" aria-pressed="' +
+        (state.etaMode === p.id ? 'true' : 'false') + '">' + p.label + '</button>';
+    }).join('');
+    html += '<button class="pill" type="button" data-eta="custom" aria-pressed="' +
+      (state.etaMode === 'custom' ? 'true' : 'false') + '">指定时间</button>';
+    return html;
+  }
+
+  /* 指定时间：一条可左右滑动的时刻带，点在哪个就是哪个 */
+  function etaStripHtml() {
+    var opts = etaOptionsWithCurrent();
+    return '<div class="eta-strip" data-eta-strip role="listbox" aria-label="选择取餐时间">' +
+      opts.map(function (t) {
+        var on = t === state.etaTime;
+        return '<button class="eta-strip-chip' + (on ? ' is-on' : '') + '" type="button" role="option" ' +
+          'aria-selected="' + (on ? 'true' : 'false') + '" data-eta-pick="' + t + '">' + t + '</button>';
+      }).join('') +
+    '</div>';
+  }
+
+  /* 取餐时间只在付款页设置一次，购物车不再挂第二处 */
+  function renderEtaBlocks() {
+    var payBox = document.getElementById('payEtaPickerBox');
+    if (payBox) {
+      payBox.innerHTML =
+        '<div class="eta-bar-label"><span>取餐时间</span><b>' + etaLabel() + '</b></div>' +
+        '<div class="eta-pills-row">' + etaPillsHtml() + '</div>' +
+        (state.etaMode === 'custom' ? etaStripHtml() : '') +
+        '<div class="eta-hint">' +
+          (state.etaMode === 'custom'
+            ? '左右滑动选一个时刻，选中后到摊报 4 位码即取。'
+            : '选「立即到摊」就现在来；选「指定时间」自己挑一个点。') +
+        '</div>';
+    }
+  }
+
+  /* ==========================================================================
+     9 · 学生端渲染：首页 + 购物车抽屉 + 当前取餐码浮条
      ========================================================================== */
   function getCartSummary() {
     var totalQty = 0;
@@ -541,12 +674,18 @@
       if (qty > 0 && !m.soldOut) {
         totalQty += qty;
         totalPrice += qty * m.price;
-        items.push({ id: m.id, name: m.name, qty: qty, price: m.price });
+        items.push({ id: m.id, name: m.name, qty: qty, price: m.price, isMystery: !!m.isMystery });
       } else if (m.soldOut && state.cart[m.id]) {
         delete state.cart[m.id];
       }
     });
     return { totalQty: totalQty, totalPrice: totalPrice, items: items };
+  }
+
+  function getActiveStudentOrder() {
+    var ord = store.orders.find(function (o) { return o.id === state.activeOrderId; });
+    if (ord) return ord;
+    return store.orders.find(function (o) { return !!o.code; }) || null;
   }
 
   function renderStudentHome() {
@@ -559,10 +698,28 @@
     badge.className = 'badge' + (store.shopOpen ? '' : ' is-closed');
 
     document.getElementById('studentNoticeBox').textContent = store.notice;
-    document.getElementById('menuCountNote').textContent = '今天 ' + store.menu.length + ' 样';
+    document.getElementById('menuCountNote').textContent = store.shopOpen
+      ? (store.menu.length + ' 样')
+      : '已打烊';
 
     var feedScroll = document.getElementById('feedScroll');
-    feedScroll.innerHTML = store.menu.map(function (m) {
+    var closedHtml = '';
+    if (!store.shopOpen) {
+      var pendingCount = store.orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
+      closedHtml =
+        '<div class="closed-banner">' +
+          '<div class="closed-banner-head">' +
+            '<span class="closed-banner-title">今日已收摊 · 下次再约</span>' +
+            '<span class="soldout-pill">已打烊</span>' +
+          '</div>' +
+          '<div class="closed-banner-sub">出摊时段：' + store.shopHours + '<br>' + store.notice + '</div>' +
+          '<button class="ghost" type="button" data-jump="code" style="margin:0;width:100%">' +
+            (pendingCount > 0 ? ('我有 ' + pendingCount + ' 单待取 · 查看取餐码 →') : '查看取餐码凭证') +
+          '</button>' +
+        '</div>';
+    }
+
+    feedScroll.innerHTML = closedHtml + getOrderedMenu().map(function (m) {
       return buildProductCardHtml(m, state.cart[m.id] || 0, 'data-cart-op', store.shopOpen);
     }).join('');
 
@@ -579,6 +736,7 @@
       document.getElementById('cartTotalPrice').textContent = String(summary.totalPrice);
       document.getElementById('cartPreviewText').textContent =
         summary.items.map(function (it) { return it.name + '×' + it.qty; }).join(' · ');
+      document.getElementById('cartCountHint').textContent = '共 ' + summary.totalQty + ' 件';
 
       var sheetList = document.getElementById('cartSheetList');
       sheetList.innerHTML = summary.items.map(function (it) {
@@ -598,12 +756,14 @@
       if (state.cartExpanded) {
         sheet.classList.add('is-open');
         backdrop.classList.add('is-open');
-        hint.textContent = '▼ 点击收起';
+        hint.classList.add('is-open');
+        hint.querySelector('.chip-label').textContent = '收起';
         toggleBtn.setAttribute('aria-expanded', 'true');
       } else {
         sheet.classList.remove('is-open');
         backdrop.classList.remove('is-open');
-        hint.textContent = '▲ 点击展开';
+        hint.classList.remove('is-open');
+        hint.querySelector('.chip-label').textContent = '明细';
         toggleBtn.setAttribute('aria-expanded', 'false');
       }
     } else {
@@ -617,7 +777,7 @@
   }
 
   /* ==========================================================================
-     9 · 学生端渲染：付款页 & 取餐码页 & 我的页
+     10 · 学生端渲染：付款页
      ========================================================================== */
   function renderStudentPay() {
     var summary = getCartSummary();
@@ -636,88 +796,238 @@
       rows += '<div class="order-mini-tot"><span>合计</span><em>' + summary.totalPrice.toFixed(2) + '</em></div>';
       listBox.innerHTML = rows;
     }
+
+    renderEtaBlocks();
+  }
+
+  /* ==========================================================================
+     11 · 学生端渲染：取餐码页（5 秒一次自定义 + 永不划线鲜活凭证）
+     ========================================================================== */
+  function updateClaimProgress() {
+    var secLeft = Math.max(0, Math.ceil(claim.remaining));
+    var pct = Math.max(0, Math.min(1, claim.remaining / (claim.limit || CLAIM_SECONDS)));
+    var fill = document.getElementById('claimBarFill');
+    if (fill) fill.style.width = (pct * 100).toFixed(1) + '%';
+    var txt = document.getElementById('claimCountdownTxt');
+    if (txt) {
+      txt.textContent = claim.phase === 'input'
+        ? ('还剩 ' + secLeft + 's 可输入并锁定')
+        : ('约 ' + secLeft + 's 后自动随机');
+    }
+    var secNum = document.getElementById('claimSecNum');
+    if (secNum) secNum.textContent = String(secLeft);
+  }
+
+  function clearClaimTimer() {
+    if (claim.timer) {
+      clearInterval(claim.timer);
+      claim.timer = null;
+    }
+  }
+
+  function tickClaim() {
+    var elapsed = (Date.now() - claim.startedAt) / 1000;
+    claim.remaining = Math.max(0, claim.limit - elapsed);
+    updateClaimProgress();
+    if (claim.remaining <= 0) {
+      var wasChoice = claim.phase === 'choice';
+      finishClaim(null);
+      toast(wasChoice ? '未操作 · 已自动随机出码' : '自定义超时 · 已自动随机出码');
+    }
+  }
+
+  function startClaimWindow(limitSeconds) {
+    clearClaimTimer();
+    claim.limit = limitSeconds;
+    claim.remaining = limitSeconds;
+    claim.startedAt = Date.now();
+    claim.timer = setInterval(tickClaim, 55);
+    updateClaimProgress();
+  }
+
+  function startClaim(orderId) {
+    claim.active = true;
+    claim.phase = 'choice';
+    claim.orderId = orderId;
+    claim.draft = '';
+    claim.error = '';
+    startClaimWindow(CLAIM_SECONDS);
+    renderStudentCode();
+  }
+
+  function finishClaim(customCode) {
+    clearClaimTimer();
+    var ord = store.orders.find(function (o) { return o.id === claim.orderId; });
+    if (ord && customCode) {
+      ord.code = customCode;
+      ord.isCustomCode = true;
+      if (!ord.slip) ord.slip = rollOrderSlip(ord.seq);
+    }
+    claim.active = false;
+    claim.phase = 'choice';
+    claim.orderId = null;
+    saveStore();
+    renderStudentCode();
+    replayCodeAnim();
+  }
+
+  function buildClaimPanel() {
+    var choicePanel = document.getElementById('claimChoicePanel');
+    var inputPanel = document.getElementById('claimInputPanel');
+    choicePanel.hidden = claim.phase !== 'choice';
+    inputPanel.hidden = claim.phase !== 'input';
+    updateClaimProgress();
+
+    if (claim.phase === 'input') {
+      var inp = document.getElementById('customCodeInput');
+      if (inp && document.activeElement !== inp) inp.value = claim.draft;
+      renderClaimFeedback();
+    }
+  }
+
+  function renderClaimFeedback() {
+    var fb = document.getElementById('customCodeFeedback');
+    var lockBtn = document.getElementById('lockCustomCodeBtn');
+    var v = String(claim.draft || '').toUpperCase();
+    if (!v) {
+      fb.className = 'claim-check-feedback';
+      fb.textContent = '请输入 4 位数字或英文字母';
+      lockBtn.disabled = true;
+      return;
+    }
+    if (v.length < 4) {
+      fb.className = 'claim-check-feedback';
+      fb.textContent = '还差 ' + (4 - v.length) + ' 位（已输 ' + v.length + '/4）';
+      lockBtn.disabled = true;
+      return;
+    }
+    if (!isValidCodeShape(v)) {
+      fb.className = 'claim-check-feedback is-err';
+      fb.textContent = '只能用 0-9 与 A-Z，共 4 位';
+      lockBtn.disabled = true;
+      return;
+    }
+    if (isCodeTaken(v, claim.orderId)) {
+      fb.className = 'claim-check-feedback is-err';
+      fb.textContent = '「' + v + '」今天已经被人用了，换一个（不计次数）';
+      lockBtn.disabled = true;
+      return;
+    }
+    fb.className = 'claim-check-feedback is-ok';
+    fb.textContent = '「' + v + '」可用 · 锁定后即成为最终取餐码';
+    lockBtn.disabled = false;
   }
 
   function renderStudentCode() {
-    var ord = store.orders.find(function (o) { return o.id === state.activeOrderId; }) ||
-              store.orders.find(function (o) { return o.code; }) ||
-              store.orders[0];
-    if (!ord) return;
+    var ord = getActiveStudentOrder();
+    var claimBox = document.getElementById('codeClaimBox');
+    var heroCard = document.getElementById('heroCodeCard');
+    var showClaim = claim.active && ord && ord.id === claim.orderId;
+
+    claimBox.hidden = !showClaim;
+    heroCard.hidden = !!showClaim;
+    if (showClaim) {
+      buildClaimPanel();
+      if (claim.phase === 'input') {
+        var inp = document.getElementById('customCodeInput');
+        if (inp) setTimeout(function () { inp.focus(); }, 40);
+      }
+    }
 
     var digitsBox = document.getElementById('heroCodeDigits');
-    var statusLabel = document.getElementById('heroCodeStatus');
+    var slipBox = document.getElementById('heroCodeSlip');
     var metaBox = document.getElementById('heroCodeMeta');
     var itemsBox = document.getElementById('heroCodeItems');
+    var totalBox = document.getElementById('heroOrderTotal');
+    var actionsRow = document.getElementById('heroCodeActions');
+    var etaBanner = document.getElementById('heroCodeEtaBanner');
+    var originTag = document.getElementById('heroCodeOriginTag');
 
-    if (ord.status === 'pending_pay' || !ord.code) {
-      statusLabel.textContent = '待付款';
+    if (!ord) {
+      heroCard.classList.remove('is-fresh');
       digitsBox.innerHTML =
         '<span style="--i:0">-</span><span style="--i:1">-</span><span style="--i:2">-</span><span style="--i:3">-</span>';
-      metaBox.innerHTML = '第 <b>' + ord.seq + '</b> 单 · 付款成功后生成取餐码';
-    } else {
-      statusLabel.textContent = ord.status === 'completed' ? '已完成' : '待取';
-      digitsBox.innerHTML = ord.code.split('').map(function (c, i) {
-        return '<span style="--i:' + i + '">' + c + '</span>';
-      }).join('');
-      metaBox.innerHTML = (ord.status === 'completed' ? '已取餐' : '待取') +
-        ' · 第 <b>' + ord.seq + '</b> 单 · ' + ord.time + ' 付款';
+      slipBox.textContent = '';
+      slipBox.hidden = true;
+      metaBox.textContent = '先去首页点单，付款后出 4 位取餐码';
+      itemsBox.textContent = '';
+      totalBox.textContent = '0';
+      etaBanner.hidden = true;
+      originTag.hidden = true;
+      actionsRow.hidden = true;
+      renderCodeDemoPills(null);
+      return;
     }
+
+    var isFresh = state.freshCodeOrderId === ord.id;
+    heroCard.classList.toggle('is-fresh', isFresh);
 
     itemsBox.textContent = ord.items.map(function (it) {
       return it.name + ' × ' + it.qty;
     }).join(' · ');
-  }
 
-  function buildOrderRcardHtml(o) {
-    var isDone = o.status === 'completed';
-    var title = o.items.map(function (i) { return i.name + ' ×' + i.qty; }).join(' · ');
-    var badgeTxt = isDone ? '已完成' : (o.status === 'pending_pickup' ? '亮码取餐' : '待付款');
-    return '<article class="rcard' + (isDone ? ' is-done' : '') + '" data-open-order="' + o.id + '">' +
-      '<div class="rart code-art">' + (o.code || '待付') + '</div>' +
-      '<div class="rmeta">' +
-        '<div class="rname-row"><span class="rname">' + title + '</span></div>' +
-        '<div class="rsub">第 ' + o.seq + ' 单 · ' + o.time + ' 下单</div>' +
-      '</div>' +
-      '<div class="rside">' +
-        '<span class="price"><small>¥</small>' + o.total + '</span>' +
-        '<span class="soldout-pill">' + badgeTxt + '</span>' +
-      '</div>' +
-    '</article>';
-  }
-
-  function renderStudentMine() {
-    var pending = store.orders.filter(function (o) {
-      return o.status === 'pending_pickup' || o.status === 'pending_pay';
-    });
-    var done = store.orders.filter(function (o) {
-      return o.status === 'completed';
-    });
-
-    document.getElementById('minePendingCount').textContent = pending.length + ' 单';
-    document.getElementById('mineDoneCount').textContent = done.length + ' 单';
-
-    var tabBadge = document.getElementById('mineTabBadge');
-    var pickupCount = store.orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
-    if (pickupCount > 0) {
-      tabBadge.hidden = false;
-      tabBadge.textContent = String(pickupCount);
-    } else {
-      tabBadge.hidden = true;
+    if (ord.status === 'pending_pay' || !ord.code) {
+      digitsBox.innerHTML =
+        '<span style="--i:0">-</span><span style="--i:1">-</span><span style="--i:2">-</span><span style="--i:3">-</span>';
+      slipBox.hidden = true;
+      metaBox.textContent = '第 ' + ord.seq + ' 单 · 付款成功后出码';
+      totalBox.textContent = String(ord.total);
+      etaBanner.hidden = false;
+      document.getElementById('heroCodeEtaText').textContent = ord.eta;
+      originTag.hidden = true;
+      actionsRow.hidden = true;
+      renderCodeDemoPills(ord);
+      return;
     }
 
-    var pBox = document.getElementById('minePendingList');
-    pBox.innerHTML = pending.length === 0
-      ? '<div style="font-size:var(--fs-2);color:var(--tx-3)">暂无待取订单</div>'
-      : pending.map(buildOrderRcardHtml).join('');
+    /* 取餐码页永远是鲜活的：不划线、不置灰，任何状态下都清晰可读 */
+    digitsBox.innerHTML = ord.code.split('').map(function (c, i) {
+      return '<span style="--i:' + i + '">' + c + '</span>';
+    }).join('');
 
-    var dBox = document.getElementById('mineDoneList');
-    dBox.innerHTML = done.length === 0
-      ? '<div style="font-size:var(--fs-2);color:var(--tx-3)">暂无已完成订单</div>'
-      : done.map(buildOrderRcardHtml).join('');
+    /* 签文：四位数字下面就只有一句话，没有标签也没有标题 */
+    var slipText = ord.slip || '';
+    slipBox.hidden = !slipText;
+    slipBox.textContent = slipText;
+
+    metaBox.textContent = ord.time + ' 付款 · 第 ' + ord.seq + ' 单';
+    totalBox.textContent = String(ord.total);
+
+    /* 全页只有这一处取餐时间 */
+    etaBanner.hidden = false;
+    document.getElementById('heroCodeEtaText').textContent = ord.eta;
+
+    originTag.hidden = false;
+    originTag.textContent = ord.isCustomCode ? '自定义码' : '随机码';
+    originTag.className = 'code-origin-tag' + (ord.isCustomCode ? ' is-custom' : '');
+
+    actionsRow.hidden = false;
+    document.getElementById('copyCodeBtn').dataset.code = ord.code;
+
+    renderCodeDemoPills(ord);
+    renderCodeTabBadge();
+  }
+
+  function renderCodeDemoPills(currentOrd) {
+    var box = document.getElementById('studentCodeDemoPills');
+    if (!box) return;
+    var list = store.orders.filter(function (o) {
+      return !!o.code && o.status === 'pending_pickup';
+    });
+    if (list.length === 0) {
+      box.innerHTML = '<span style="font-size:var(--fs-1);color:var(--tx-3)">暂无待取订单</span>';
+      return;
+    }
+    box.innerHTML = list.map(function (o) {
+      var on = currentOrd && o.id === currentOrd.id;
+      var tag = o.isCustomCode ? '自定义' : '预点单';
+      return '<button class="pill" type="button" data-code-demo="' + o.id + '" aria-pressed="' +
+        (on ? 'true' : 'false') + '">' + o.code + ' · ' + tag + '</button>';
+    }).join('');
   }
 
   /* ==========================================================================
-     10 · 摊主端渲染
+     12 · 摊主端渲染
      ========================================================================== */
   function getTodayLiveMetrics() {
     var confirmedOnline = store.orders.filter(function (o) {
@@ -725,15 +1035,13 @@
     });
     var onlineRev = confirmedOnline.reduce(function (a, o) { return a + o.total; }, 0);
     var cashRev = store.cashLogs.reduce(function (a, c) { return a + c.total; }, 0);
-    var totalOrders = confirmedOnline.length + store.cashLogs.length;
-    var totalRev = onlineRev + cashRev;
     return {
       onlineOrders: confirmedOnline.length,
       cashOrders: store.cashLogs.length,
-      totalOrders: totalOrders,
+      totalOrders: confirmedOnline.length + store.cashLogs.length,
       onlineRev: onlineRev,
       cashRev: cashRev,
-      totalRev: totalRev
+      totalRev: onlineRev + cashRev
     };
   }
 
@@ -752,11 +1060,25 @@
     document.getElementById('ownerMiniRev').textContent = '¥' + m.totalRev;
   }
 
+  /* 队列按「取餐时间」升序：待取 → 待付款 → 已完成，同组内按 etaMin/下单时间 */
+  function sortQueueOrders(list) {
+    var rank = { pending_pickup: 0, pending_pay: 1, completed: 2 };
+    return list.slice().sort(function (a, b) {
+      var ra = rank[a.status] === undefined ? 3 : rank[a.status];
+      var rb = rank[b.status] === undefined ? 3 : rank[b.status];
+      if (ra !== rb) return ra - rb;
+      var am = (a.etaMin === undefined || a.etaMin === null) ? 9999 : a.etaMin;
+      var bm = (b.etaMin === undefined || b.etaMin === null) ? 9999 : b.etaMin;
+      if (am !== bm) return am - bm;
+      return String(a.time || '').localeCompare(String(b.time || ''));
+    });
+  }
+
   function renderOwnerQueue() {
-    var list = store.orders.filter(function (o) {
+    var list = sortQueueOrders(store.orders.filter(function (o) {
       if (state.queueFilter === 'all') return true;
       return o.status === state.queueFilter;
-    });
+    }));
 
     var box = document.getElementById('ownerQueueList');
     if (list.length === 0) {
@@ -768,48 +1090,104 @@
       var codeHtml = '';
       var subHtml = '';
       var actHtml = '';
+      var etaHtml = o.eta ? ('<span class="qeta-pill">' + o.eta + '</span>') : '';
 
+      /* 三种状态一律给同一种标签，别一个按钮一个裸文字 */
       if (o.status === 'pending_pay') {
-        codeHtml = '<div class="qcode wait-tag">待付款</div>';
-        subHtml = '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total + ' 等待付款中';
-        actHtml = '<span class="sec-note">待付款</span>';
+        codeHtml = '<div class="qcode is-empty">待付</div>';
+        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
+        actHtml = '<span class="qstatus is-wait">待付款</span>';
       } else if (o.status === 'pending_pickup') {
         codeHtml = '<div class="qcode">' + o.code + '</div>';
-        subHtml = '第 ' + o.seq + ' 单 · ' + o.time + ' · 线上已付 ¥' + o.total;
-        actHtml = '<button class="mini-btn go" type="button" data-q-act="pickup" data-id="' + o.id + '">已取</button>';
+        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · 已付 ¥' + o.total;
+        actHtml = '<button class="qstatus is-go" type="button" data-q-act="pickup" data-id="' + o.id + '">已取</button>';
       } else {
         codeHtml = '<div class="qcode">' + o.code + '</div>';
-        subHtml = '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total + ' · 已完成';
-        actHtml = '<span class="sec-note">已完成</span>';
+        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
+        actHtml = '<span class="qstatus is-done">已完成</span>';
       }
+
+      /* 队列里盲盒就是一件普通商品，不再额外挂提示条 */
+      var hintsHtml = '';
 
       return '<div class="qrow' + (o.status === 'completed' ? ' is-done' : '') + '">' +
         codeHtml +
         '<div class="qitems">' +
           '<div class="qitems-main">' + o.items.map(function (i) { return i.name + ' ×' + i.qty; }).join(' · ') + '</div>' +
           '<div class="qitems-sub">' + subHtml + '</div>' +
+          hintsHtml +
         '</div>' +
         '<div class="qact">' + actHtml + '</div>' +
       '</div>';
     }).join('');
   }
 
-  function renderOwnerVerify() {
+  function syncVerifyInputs() {
     var cells = document.querySelectorAll('#vin span');
     for (var i = 0; i < 4; i++) {
       cells[i].textContent = state.verifyInput[i] || '';
       cells[i].className = state.verifyInput[i] ? 'filled' : '';
     }
+    var direct = document.getElementById('verifyDirectInput');
+    if (direct && document.activeElement !== direct && direct.value !== state.verifyInput) {
+      direct.value = state.verifyInput;
+    }
+    [].forEach.call(document.querySelectorAll('[data-vtpl]'), function (b) {
+      b.setAttribute('aria-pressed', String((b.dataset.vtpl || '') === state.verifyInput));
+    });
+  }
+
+  function buildStandbyPanel() {
+    var pending = sortQueueOrders(store.orders.filter(function (o) {
+      return o.status === 'pending_pickup' && !!o.code;
+    }));
+
+    var slots = '';
+    for (var i = 0; i < 4; i++) {
+      var ch = state.verifyInput[i] || '';
+      slots += '<span class="standby-slot' + (ch ? ' is-on' : '') + '">' + (ch || '·') + '</span>';
+    }
+
+    var listHtml = pending.length === 0
+      ? '<div style="font-size:var(--fs-2);color:var(--tx-3);padding:var(--sp-3) 0">当前没有待取订单</div>'
+      : pending.map(function (o) {
+          return '<button class="standby-order-btn" type="button" data-fill-code="' + o.code + '">' +
+            '<span class="standby-code">' + o.code + '</span>' +
+            '<span class="standby-meta">' +
+              '<b>' + o.items.map(function (it) { return it.name + '×' + it.qty; }).join(' · ') + '</b>' +
+              '<span>第 ' + o.seq + ' 单 · ' + o.time + ' 付款 · 已付 ¥' + o.total + '</span>' +
+            '</span>' +
+            '<span class="standby-eta">' + o.eta + '</span>' +
+          '</button>';
+        }).join('');
+
+    return '<div class="verdict-standby">' +
+      '<div class="standby-hero">' +
+        '<div class="standby-slots">' + slots + '</div>' +
+        '<div class="standby-copy">' +
+          '<b>等待输入 4 位取餐码</b>' +
+          '<span>左侧键盘点按，或用下方键盘直接打任意字母 · 也可点右侧待取单直接调出</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="standby-list-wrap">' +
+        '<div class="sec-head" style="margin-block-start:0">' +
+          '<h2>待取速查（可直接点选核验）</h2>' +
+          '<span class="sec-note">' + pending.length + ' 单待取</span>' +
+        '</div>' +
+        '<div class="standby-list scroll-fade">' + listHtml + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderOwnerVerify() {
+    syncVerifyInputs();
 
     var card = document.getElementById('verdictCard');
 
     if (state.verifyInput.length < 4) {
       card.className = 'verdict-card';
-      card.innerHTML =
-        '<div class="verdict-empty">' +
-          '<b>等待输入 4 位取餐码</b>' +
-          '<span>在左侧键盘输入学生报出的 4 位取餐码（如 A2B7），此处立即调出该笔订单的商品明细。</span>' +
-        '</div>';
+      card.innerHTML = buildStandbyPanel();
+      requestAnimationFrame(refreshAllScrollFades);
       return;
     }
 
@@ -818,11 +1196,12 @@
     });
 
     if (!matched) {
-      card.className = 'verdict-card bad';
+      card.className = 'verdict-card bad is-matched';
       card.innerHTML =
         '<div class="verdict-empty">' +
-          '<b style="color:var(--dg);font-size:var(--fs-9)">无此单 · ' + state.verifyInput + '</b>' +
-          '<span>没有找到对应的订单，请核对学生手机上的 4 位取餐码。</span>' +
+          '<div class="verdict-empty-slots is-bad">' + state.verifyInput.toUpperCase() + '</div>' +
+          '<b>无此单 · 请核对取餐码</b>' +
+          '<span>没有找到对应订单，请确认学生手机上的 4 位码是否看错（如 0/O、8/B、1/I）。</span>' +
         '</div>';
       return;
     }
@@ -834,28 +1213,62 @@
       '</div>';
     }).join('');
 
-    if (matched.status === 'completed') {
-      card.className = 'verdict-card bad';
+    /* 只保留盲盒挑配提示（彩蛋待定，先不渲染） */
+    var mysteryHint = getMysteryHintText(matched);
+    var verifyHintsHtml = '';
+    if (mysteryHint) verifyHintsHtml += '<div class="hint-pill">' + mysteryHint + '</div>';
+
+    var etaTag = '<span class="verdict-eta-tag">' + matched.eta + '</span>';
+
+    if (matched.id === state.justVerifiedId) {
+      card.className = 'verdict-card verified-ok is-matched';
       card.innerHTML =
         '<div>' +
-          '<div class="sec-note">该码已核验过 · 一码一取防重复取货</div>' +
-          '<div class="verdict-order-code" style="color:var(--tx-3);text-decoration:line-through;margin-block-start:var(--sp-2)">' + matched.code + '</div>' +
-          '<div class="verdict-items-list" style="opacity:.6">' + itemsRows + '</div>' +
-          '<div style="font-size:var(--fs-3);color:var(--tx-3)">第 ' + matched.seq + ' 单 · ' + matched.time + ' 下单 · 共 ¥' + matched.total + '</div>' +
-        '</div>' +
-        '<div style="padding:var(--sp-4);background:var(--dg-soft);color:var(--dg);border-radius:var(--r-1);font-weight:var(--fw-b);text-align:center">' +
-          '× 此订单已完成取货，取餐码已失效' +
-        '</div>';
-    } else {
-      card.className = 'verdict-card ok';
-      card.innerHTML =
-        '<div>' +
-          '<div style="display:flex;align-items:baseline;justify-content:space-between">' +
-            '<span class="sec-note">待取订单 · 第 ' + matched.seq + ' 单</span>' +
+          '<div class="verdict-top">' +
+            '<span class="verdict-kicker is-ok">核验通过 · 第 ' + matched.seq + ' 单</span>' +
             '<span class="sec-note">' + matched.time + ' 下单 · 已付 ¥' + matched.total + '</span>' +
           '</div>' +
-          '<div class="verdict-order-code" style="margin-block-start:var(--sp-2)">' + matched.code + '</div>' +
+          '<div class="verdict-code-row">' +
+            '<span class="verdict-order-code is-ok">' + matched.code + '</span>' +
+            etaTag +
+          '</div>' +
+          '<div class="verdict-stamp">✓ 核验成功 · 已给货</div>' +
           '<div class="verdict-items-list">' + itemsRows + '</div>' +
+          verifyHintsHtml +
+        '</div>' +
+        '<button class="ghost" type="button" data-verify-next style="margin:0;width:100%;padding:var(--sp-4);font-weight:var(--fw-b)">' +
+          '清空继续核验下一单' +
+        '</button>';
+    } else if (matched.status === 'completed') {
+      card.className = 'verdict-card bad is-matched';
+      card.innerHTML =
+        '<div>' +
+          '<div class="verdict-top">' +
+            '<span class="verdict-kicker is-bad">已核验过 · 防重复取货</span>' +
+            '<span class="sec-note">第 ' + matched.seq + ' 单</span>' +
+          '</div>' +
+          '<div class="verdict-code-row">' +
+            '<span class="verdict-order-code is-done">' + matched.code + '</span>' +
+            etaTag +
+          '</div>' +
+          '<div class="verdict-items-list is-done">' + itemsRows + '</div>' +
+          '<div class="verdict-meta-line">' + matched.time + ' 下单 · 共 ¥' + matched.total + '</div>' +
+        '</div>' +
+        '<div class="verdict-status-bar">此订单已完成取货，取餐码已失效</div>';
+    } else {
+      card.className = 'verdict-card ok is-matched';
+      card.innerHTML =
+        '<div>' +
+          '<div class="verdict-top">' +
+            '<span class="verdict-kicker">待取订单 · 第 ' + matched.seq + ' 单</span>' +
+            '<span class="sec-note">' + matched.time + ' 下单 · 已付 ¥' + matched.total + '</span>' +
+          '</div>' +
+          '<div class="verdict-code-row">' +
+            '<span class="verdict-order-code">' + matched.code + '</span>' +
+            etaTag +
+          '</div>' +
+          '<div class="verdict-items-list">' + itemsRows + '</div>' +
+          verifyHintsHtml +
         '</div>' +
         '<button class="cta" type="button" data-verify-confirm="' + matched.id + '" style="margin:0;width:100%;padding:var(--sp-5);font-size:var(--fs-6)">' +
           '确认给货 · 标记已取' +
@@ -865,7 +1278,7 @@
 
   function renderOwnerCash() {
     var grid = document.getElementById('cashItemGrid');
-    grid.innerHTML = store.menu.map(function (m) {
+    grid.innerHTML = getOrderedMenu().map(function (m) {
       return buildProductCardHtml(m, state.cashDraft[m.id] || 0, 'data-cash-op', true);
     }).join('');
 
@@ -873,11 +1286,11 @@
     var draftTotal = 0;
     var draftCount = 0;
     store.menu.forEach(function (m) {
-      var q = state.cashDraft[m.id] || 0;
-      if (q > 0 && !m.soldOut) {
-        draftItems.push({ id: m.id, name: m.name, qty: q, price: m.price });
-        draftTotal += q * m.price;
-        draftCount += q;
+      var qq = state.cashDraft[m.id] || 0;
+      if (qq > 0 && !m.soldOut) {
+        draftItems.push({ id: m.id, name: m.name, qty: qq, price: m.price });
+        draftTotal += qq * m.price;
+        draftCount += qq;
       }
     });
 
@@ -922,27 +1335,33 @@
 
     var listBox = document.getElementById('menuManageList');
     listBox.innerHTML = store.menu.map(function (m) {
-      return '<div class="menu-manage-row">' +
+      return '<div class="menu-manage-row' + (m.isMystery ? ' is-mystery' : '') + '" data-menu-id="' + m.id + '">' +
+        '<span class="drag-handle" data-drag-id="' + m.id + '" title="按住拖动排序">⋮⋮</span>' +
         '<div class="rart" style="width:38px;height:38px;font-size:var(--fs-4)">' + m.art + '</div>' +
-        '<div style="min-width:0">' +
-          '<div style="font-weight:var(--fw-b);font-size:var(--fs-3)">' + m.name +
-            (m.tag ? (' <span class="rtag' + (m.tag === '上新' ? ' new' : '') + '">' + m.tag + '</span>') : '') +
+        '<div class="mm-fields">' +
+          '<input class="mm-name" type="text" data-edit-name="' + m.id + '" value="' + escapeAttr(m.name) + '" aria-label="商品名称">' +
+          '<input class="mm-sub" type="text" data-edit-sub="' + m.id + '" value="' + escapeAttr(m.sub) + '" placeholder="描述（可留空）" aria-label="商品描述">' +
+          '<div class="mm-tagrow">' +
+            '<input class="tag-mini-input" type="text" placeholder="自定义标签" data-edit-tag="' + m.id + '" value="' + escapeAttr(m.tag || '') + '">' +
+            (m.tag ? '<button class="mm-tag-clear" type="button" data-clear-tag="' + m.id + '">清空标签</button>' : '') +
           '</div>' +
-          '<div style="font-size:var(--fs-1);color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m.sub + '</div>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end">' +
-          '<span style="font-size:var(--fs-1);color:var(--tx-3)">¥</span>' +
-          '<input class="price-mini-input" type="number" step="0.5" data-edit-price="' + m.id + '" value="' + m.price + '">' +
-          '<input class="tag-mini-input" type="text" placeholder="自定义标签" data-edit-tag="' + m.id + '" value="' + (m.tag || '') + '">' +
-          '<button class="pill" type="button" data-set-tag="招牌" data-id="' + m.id + '" aria-pressed="' + (m.tag === '招牌') + '">招牌</button>' +
-          '<button class="pill" type="button" data-set-tag="上新" data-id="' + m.id + '" aria-pressed="' + (m.tag === '上新') + '">上新</button>' +
-          (m.tag ? '<button class="pill" type="button" data-set-tag="" data-id="' + m.id + '">取消标签</button>' : '') +
+        '<div class="mm-side">' +
+          '<span class="mm-price-wrap"><span>¥</span>' +
+            '<input class="price-mini-input" type="number" step="0.5" data-edit-price="' + m.id + '" value="' + m.price + '">' +
+          '</span>' +
           '<button class="pill" type="button" data-toggle-out="' + m.id + '" aria-pressed="' + m.soldOut + '">' +
             (m.soldOut ? '已售罄' : '在售') +
           '</button>' +
+          '<button class="mm-del" type="button" data-del-prod="' + m.id + '" title="删除这个商品">删除</button>' +
         '</div>' +
       '</div>';
     }).join('');
+  }
+
+  function escapeAttr(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   function ensureReconRecord(key) {
@@ -1004,8 +1423,8 @@
     var sysCash = rec.isLiveToday ? liveM.cashRev : rec.sysCash;
     var sysTotal = sysOnline + sysCash;
 
-    if (rec.actualOnline === null) rec.actualOnline = sysOnline;
-    if (rec.actualCash === null) rec.actualCash = sysCash;
+    if (rec.actualOnline === null || rec.actualOnline === undefined) rec.actualOnline = sysOnline;
+    if (rec.actualCash === null || rec.actualCash === undefined) rec.actualCash = sysCash;
 
     var inCost = document.getElementById('inputSupplyCost');
     var inPlat = document.getElementById('inputPlatformActual');
@@ -1037,7 +1456,8 @@
     document.getElementById('kpiTotalCost').textContent = '¥' + costVal;
     document.getElementById('kpiAvgTicket').textContent = '平均客单价 ¥' + avgTicket.toFixed(1);
 
-    document.getElementById('kpiNetProfit').textContent = (netProfit >= 0 ? '¥' : '-¥') + Math.abs(netProfit).toFixed(0);
+    document.getElementById('kpiNetProfit').textContent =
+      (netProfit >= 0 ? '¥' : '-¥') + Math.abs(netProfit).toFixed(0);
     document.getElementById('kpiMarginNote').textContent =
       '收入 ¥' + actualTotal + ' − 进货 ¥' + costVal + '（毛利率 ' + marginPct + '%）';
 
@@ -1065,13 +1485,7 @@
     var mult = rec.mult || 1;
     var ranked = store.menu.map(function (m) {
       var soldCount = Math.round(m.daySold * mult);
-      return {
-        name: m.name,
-        tag: m.tag,
-        price: m.price,
-        sold: soldCount,
-        rev: soldCount * m.price
-      };
+      return { name: m.name, tag: m.tag, price: m.price, sold: soldCount, rev: soldCount * m.price };
     }).sort(function (a, b) { return b.rev - a.rev; });
 
     var top = ranked[0];
@@ -1095,11 +1509,24 @@
     }).join('');
   }
 
+  function renderCodeTabBadge() {
+    var badge = document.getElementById('codeTabBadge');
+    var ord = store.orders.find(function (o) {
+      return !!o.code && o.status === 'pending_pickup';
+    });
+    if (ord) {
+      badge.hidden = false;
+      badge.textContent = ord.code;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
   function renderAll() {
     renderStudentHome();
     renderStudentPay();
     renderStudentCode();
-    renderStudentMine();
+    renderCodeTabBadge();
     renderOwnerHeader();
     renderOwnerQueue();
     renderOwnerVerify();
@@ -1109,10 +1536,10 @@
   }
 
   /* ==========================================================================
-     11 · 事件绑定
+     13 · 事件绑定
      ========================================================================== */
   document.addEventListener('click', function (e) {
-    // 1. 学生首页购物车加减
+    /* 1. 学生首页购物车加减 */
     var cartBtn = e.target.closest('[data-cart-op]');
     if (cartBtn) {
       e.stopPropagation();
@@ -1130,7 +1557,7 @@
       return;
     }
 
-    // 2. 摊主现金记账加减
+    /* 2. 摊主现金记账加减 */
     var cashBtn = e.target.closest('[data-cash-op]');
     if (cashBtn) {
       e.stopPropagation();
@@ -1148,7 +1575,7 @@
       return;
     }
 
-    // 3. 点击商品卡片空白处 +1
+    /* 3. 点击商品卡片空白处 +1 */
     var rcard = e.target.closest('.rcard[data-card-scope]');
     if (rcard && !e.target.closest('.stepper')) {
       var scope = rcard.dataset.cardScope;
@@ -1166,7 +1593,30 @@
       return;
     }
 
-    // 4. 页面跳转
+    /* 4. 取餐时间胶囊 */
+    var etaBtn = e.target.closest('[data-eta]');
+    if (etaBtn) {
+      var nextMode = etaBtn.dataset.eta;
+      if (nextMode === 'custom' && state.etaMode !== 'custom') {
+        state.etaTime = buildEtaOptions()[0];
+      }
+      state.etaMode = nextMode;
+      renderEtaBlocks();
+      centerSelectedEtaChip();
+      return;
+    }
+
+    /* 指定时间：点哪个时刻就用哪个 */
+    var pickBtn = e.target.closest('[data-eta-pick]');
+    if (pickBtn) {
+      state.etaTime = pickBtn.dataset.etaPick;
+      state.etaMode = 'custom';
+      renderEtaBlocks();
+      centerSelectedEtaChip();
+      return;
+    }
+
+    /* 5. 页面跳转 */
     var jump = e.target.closest('[data-jump]');
     if (jump) {
       e.preventDefault();
@@ -1174,29 +1624,31 @@
       return;
     }
 
-    // 5. 学生底部 Tab
+    /* 6. 学生底部 Tab */
     var tab = e.target.closest('.tab');
     if (tab) {
       setScreen(tab.dataset.tab);
       return;
     }
 
-    // 6. 摊主顶部导航
+    /* 7. 摊主顶部导航 */
     var ownerTab = e.target.closest('[data-owner-sc]');
     if (ownerTab) {
       setScreen(ownerTab.dataset.ownerSc);
       return;
     }
 
-    // 7. 我的订单点击查看取餐码
-    var openOrd = e.target.closest('[data-open-order]');
-    if (openOrd) {
-      state.activeOrderId = openOrd.dataset.openOrder;
-      setScreen('code');
+    /* 8. 取餐码页：示例单切换 */
+    var demo = e.target.closest('[data-code-demo]');
+    if (demo) {
+      finishClaimIfActive();
+      state.activeOrderId = demo.dataset.codeDemo;
+      renderStudentCode();
+      replayCodeAnim();
       return;
     }
 
-    // 8. 队列筛选
+    /* 9. 队列筛选 */
     var qf = e.target.closest('[data-qfilter]');
     if (qf) {
       state.queueFilter = qf.dataset.qfilter;
@@ -1208,7 +1660,7 @@
       return;
     }
 
-    // 9. 队列点「已取」
+    /* 10. 队列点「已取」 */
     var qAct = e.target.closest('[data-q-act="pickup"]');
     if (qAct) {
       var targetOrd = store.orders.find(function (o) { return o.id === qAct.dataset.id; });
@@ -1221,12 +1673,48 @@
       return;
     }
 
-    // 10. 核验页确认给货
+    /* 11. 核验模板一键预览 */
+    var tpl = e.target.closest('[data-vtpl]');
+    if (tpl) {
+      state.verifyInput = (tpl.dataset.vtpl || '').toUpperCase();
+      state.justVerifiedId = null;
+      renderOwnerVerify();
+      return;
+    }
+
+    /* 12. 右侧待取单直接点选填入 */
+    var fillBtn = e.target.closest('[data-fill-code]');
+    if (fillBtn) {
+      state.verifyInput = fillBtn.dataset.fillCode;
+      state.justVerifiedId = null;
+      renderOwnerVerify();
+      return;
+    }
+
+    /* 13. 核验页清空 */
+    var clrBtn = e.target.closest('#clearVerifyInputBtn');
+    if (clrBtn) {
+      state.verifyInput = '';
+      state.justVerifiedId = null;
+      renderOwnerVerify();
+      return;
+    }
+
+    /* 14. 核验页确认给货 / 清空继续 */
+    var vNext = e.target.closest('[data-verify-next]');
+    if (vNext) {
+      state.verifyInput = '';
+      state.justVerifiedId = null;
+      renderOwnerVerify();
+      return;
+    }
+
     var vConfirm = e.target.closest('[data-verify-confirm]');
     if (vConfirm) {
       var vOrd = store.orders.find(function (o) { return o.id === vConfirm.dataset.verifyConfirm; });
       if (vOrd && vOrd.status === 'pending_pickup') {
         vOrd.status = 'completed';
+        state.justVerifiedId = vOrd.id;
         saveStore();
         renderAll();
         toast('✓ 已核验给货：' + vOrd.code);
@@ -1234,7 +1722,7 @@
       return;
     }
 
-    // 11. 商品管理：快捷设标签
+    /* 15. 商品管理：快捷设标签 & 盲盒置顶开关 */
     var setTagBtn = e.target.closest('[data-set-tag]');
     if (setTagBtn) {
       var prod = store.menu.find(function (m) { return m.id === setTagBtn.dataset.id; });
@@ -1248,7 +1736,36 @@
       return;
     }
 
-    // 12. 商品管理：切换售罄/在售
+    /* 15.5 商品管理：清空标签 */
+    var clearTag = e.target.closest('[data-clear-tag]');
+    if (clearTag) {
+      var ctProd = store.menu.find(function (m) { return m.id === clearTag.dataset.clearTag; });
+      if (ctProd) {
+        ctProd.tag = '';
+        saveStore();
+        renderAll();
+        toast(ctProd.name + ' 已清空标签');
+      }
+      return;
+    }
+
+    /* 15.6 商品管理：删除商品 */
+    var delBtn = e.target.closest('[data-del-prod]');
+    if (delBtn) {
+      var delId = delBtn.dataset.delProd;
+      var delProd = store.menu.find(function (m) { return m.id === delId; });
+      if (delProd) {
+        store.menu = store.menu.filter(function (m) { return m.id !== delId; });
+        delete state.cart[delId];
+        delete state.cashDraft[delId];
+        saveStore();
+        renderAll();
+        toast('已删除商品：' + delProd.name);
+      }
+      return;
+    }
+
+    /* 16. 商品管理：切换售罄/在售 */
     var toggleOut = e.target.closest('[data-toggle-out]');
     if (toggleOut) {
       var pOut = store.menu.find(function (m) { return m.id === toggleOut.dataset.toggleOut; });
@@ -1261,7 +1778,7 @@
       return;
     }
 
-    // 13. 对账：切换粒度
+    /* 17. 对账：切换粒度 */
     var granBtn = e.target.closest('[data-gran]');
     if (granBtn) {
       var g = granBtn.dataset.gran;
@@ -1277,7 +1794,7 @@
       return;
     }
 
-    // 14. 对账：点击具体日期/月份/年份快捷胶囊
+    /* 18. 对账：点击具体日期/月份/年份快捷胶囊 */
     var pickKeyBtn = e.target.closest('[data-pick-key]');
     if (pickKeyBtn) {
       state.reconKey = pickKeyBtn.dataset.pickKey;
@@ -1323,7 +1840,7 @@
     toast('✓ 队列已实时刷新同步');
   });
 
-  /* ---------- 学生付款确认 ---------- */
+  /* ---------- 学生付款确认：出码 + 启动 5 秒自定义倒计时 ---------- */
   document.getElementById('confirmPayBtn').addEventListener('click', function () {
     var summary = getCartSummary();
     if (summary.totalQty <= 0) {
@@ -1333,23 +1850,124 @@
     var seq = store.orderSeq++;
     var newCode = generateUniquePickupCode();
     recordSoldItems(summary.items);
-    store.reconRecords['day:2026-11-27'].actualOnline = null;
+
+    var live = ensureReconRecord('day:2026-11-27');
+    live.actualOnline = null;
 
     var newOrder = {
       id: 'ORD-' + seq,
       seq: seq,
       code: newCode,
+      isCustomCode: false,
+      eta: etaClock(),
+      etaMode: state.etaMode,
+      etaMin: etaMinutes(),
       status: 'pending_pickup',
       time: nowTimeStr(),
       total: summary.totalPrice,
-      items: summary.items
+      items: summary.items,
+      slip: rollOrderSlip(seq)
     };
 
     store.orders.unshift(newOrder);
     state.cart = {};
     state.activeOrderId = newOrder.id;
+    state.freshCodeOrderId = newOrder.id;
     saveStore();
-    setScreen('code');
+
+    startClaim(newOrder.id);
+
+    if (typeof document.startViewTransition === 'function') {
+      document.startViewTransition(function () { setScreen('code'); });
+    } else {
+      setScreen('code');
+    }
+  });
+
+  /* ---------- 取餐码：5 秒自定义流程 ---------- */
+  function finishClaimIfActive() {
+    if (!claim.active) return;
+    clearClaimTimer();
+    claim.active = false;
+    claim.phase = 'choice';
+    claim.orderId = null;
+  }
+
+  document.getElementById('startCustomCodeBtn').addEventListener('click', function () {
+    claim.phase = 'input';
+    startClaimWindow(CUSTOM_SECONDS);
+    renderStudentCode();
+  });
+
+  document.getElementById('instantRandomCodeBtn').addEventListener('click', function () {
+    finishClaim(null);
+    toast('已使用随机取餐码');
+  });
+
+  document.getElementById('fallbackRandomCodeBtn').addEventListener('click', function () {
+    finishClaim(null);
+    toast('已使用随机取餐码');
+  });
+
+  document.getElementById('fillSampleCustomBtn').addEventListener('click', function () {
+    var pool = ['0520', 'LOVE', '8888', 'ZJX1', 'KOBE', '0618', 'YYDS', '7788', 'ABCD', 'XOXO'];
+    var cand = '';
+    for (var i = 0; i < pool.length; i++) {
+      var c = pool[(Date.now() + i) % pool.length];
+      if (!isCodeTaken(c, claim.orderId)) { cand = c; break; }
+    }
+    if (!cand) cand = generateUniquePickupCode(claim.orderId);
+    claim.draft = cand;
+    document.getElementById('customCodeInput').value = cand;
+    renderClaimFeedback();
+  });
+
+  document.getElementById('customCodeInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4);
+    e.target.value = v;
+    claim.draft = v;
+    renderClaimFeedback();
+  });
+
+  document.getElementById('lockCustomCodeBtn').addEventListener('click', function () {
+    var v = String(claim.draft || '').toUpperCase();
+    if (!isValidCodeShape(v)) {
+      claim.error = 'bad-shape';
+      renderClaimFeedback();
+      return;
+    }
+    if (isCodeTaken(v, claim.orderId)) {
+      claim.error = 'taken';
+      renderClaimFeedback();
+      return;
+    }
+    finishClaim(v);
+    toast('取餐码已锁定：' + v);
+  });
+
+  document.getElementById('copyCodeBtn').addEventListener('click', function (e) {
+    var code = e.currentTarget.dataset.code;
+    if (!code) {
+      var ord = getActiveStudentOrder();
+      code = ord && ord.code;
+    }
+    if (!code) return;
+    copyText(code).then(function () { toast('已复制取餐码：' + code); });
+  });
+
+  document.getElementById('retriggerCustomFlowBtn').addEventListener('click', function () {
+    var ord = getActiveStudentOrder();
+    if (!ord) {
+      toast('请先在首页下单');
+      return;
+    }
+    ord.code = generateUniquePickupCode(ord.id);
+    ord.isCustomCode = false;
+    if (!ord.slip) ord.slip = rollOrderSlip(ord.seq);
+    state.freshCodeOrderId = ord.id;
+    saveStore();
+    startClaim(ord.id);
+    toast('已重新开始自定义出码');
   });
 
   /* ---------- 现金快速记账提交 ---------- */
@@ -1362,10 +1980,10 @@
     var items = [];
     var total = 0;
     store.menu.forEach(function (m) {
-      var q = state.cashDraft[m.id] || 0;
-      if (q > 0 && !m.soldOut) {
-        items.push({ id: m.id, name: m.name, qty: q, price: m.price });
-        total += q * m.price;
+      var qq = state.cashDraft[m.id] || 0;
+      if (qq > 0 && !m.soldOut) {
+        items.push({ id: m.id, name: m.name, qty: qq, price: m.price });
+        total += qq * m.price;
       }
     });
     if (items.length === 0) {
@@ -1381,7 +1999,8 @@
       items: items
     });
     state.cashDraft = {};
-    store.reconRecords['day:2026-11-27'].actualCash = null;
+    var live = ensureReconRecord('day:2026-11-27');
+    live.actualCash = null;
     saveStore();
     renderAll();
     toast('✓ 现金记一单完成（¥' + total + '，已计入今日现金收入）');
@@ -1427,6 +2046,32 @@
       return;
     }
 
+    var nameIn = e.target.closest('[data-edit-name]');
+    if (nameIn) {
+      var nProd = store.menu.find(function (m) { return m.id === nameIn.dataset.editName; });
+      var nv = nameIn.value.trim();
+      if (nProd && nv && nv !== nProd.name) {
+        nProd.name = nv;
+        saveStore();
+        renderAll();
+        toast('名称已改为：' + nv);
+      } else if (nProd && !nv) {
+        nameIn.value = nProd.name;
+      }
+      return;
+    }
+
+    var subIn = e.target.closest('[data-edit-sub]');
+    if (subIn) {
+      var sProd = store.menu.find(function (m) { return m.id === subIn.dataset.editSub; });
+      if (sProd) {
+        sProd.sub = subIn.value.trim();
+        saveStore();
+        renderAll();
+      }
+      return;
+    }
+
     var tagIn = e.target.closest('[data-edit-tag]');
     if (tagIn) {
       var tProd = store.menu.find(function (m) { return m.id === tagIn.dataset.editTag; });
@@ -1451,46 +2096,201 @@
     }
   });
 
-  document.getElementById('addNewProdBtn').addEventListener('click', function () {
+  /* 添加一行：普通商品与盲盒共用同一套填写框，盲盒按钮点了就直接加成盲盒商品 */
+  function collectNewProductInputs() {
     var nameIn = document.getElementById('newProdName');
     var subIn = document.getElementById('newProdSub');
     var priceIn = document.getElementById('newProdPrice');
     var tagIn = document.getElementById('newProdTag');
-    var name = nameIn.value.trim();
-    var sub = subIn.value.trim() || '现做热卖';
-    var price = parseFloat(priceIn.value);
-    var customTag = tagIn.value.trim();
-    if (!name || !(price > 0)) {
-      toast('请填写新商品名称与价格');
+    return {
+      nameIn: nameIn, subIn: subIn, priceIn: priceIn, tagIn: tagIn,
+      name: nameIn.value.trim(),
+      sub: subIn.value.trim(),
+      price: parseFloat(priceIn.value),
+      tag: tagIn.value.trim()
+    };
+  }
+
+  function clearNewProductInputs(v) {
+    v.nameIn.value = '';
+    v.subIn.value = '';
+    v.priceIn.value = '';
+    v.tagIn.value = '';
+  }
+
+  document.getElementById('addNewProdBtn').addEventListener('click', function () {
+    var v = collectNewProductInputs();
+    if (!v.name || !(v.price > 0)) {
+      toast('请填写商品名称与价格');
       return;
     }
     store.menu.unshift({
       id: 'prod_' + Date.now(),
-      art: name.charAt(0),
-      name: name,
-      sub: sub,
-      price: price,
-      tag: customTag,
+      art: v.name.charAt(0),
+      name: v.name,
+      sub: v.sub || '现做热卖',
+      price: v.price,
+      tag: v.tag,
       soldOut: false,
+      isMystery: false,
       daySold: 0
     });
-    nameIn.value = '';
-    subIn.value = '';
-    priceIn.value = '';
-    tagIn.value = '';
+    clearNewProductInputs(v);
     saveStore();
     renderAll();
-    toast('已添加商品：' + name);
+    toast('已添加商品：' + v.name);
   });
 
-  /* ---------- 核验键盘 ---------- */
+  document.getElementById('addMysteryBtn').addEventListener('click', function () {
+    var v = collectNewProductInputs();
+    var name = v.name || '今日小金肚盲盒';
+    var price = (v.price > 0) ? v.price : 9;
+    store.menu.unshift({
+      id: 'prod_' + Date.now(),
+      art: '盒',
+      name: name,
+      sub: v.sub || '随机 2 样热卖',
+      price: price,
+      tag: v.tag || '盲盒',
+      soldOut: false,
+      isMystery: true,
+      daySold: 0
+    });
+    clearNewProductInputs(v);
+    saveStore();
+    renderAll();
+    toast('已添加盲盒商品：' + name);
+  });
+
+  /* 时刻带打开时，把已选中的那档滚到中间 */
+  function centerSelectedEtaChip() {
+    var strip = document.querySelector('[data-eta-strip]');
+    if (!strip) return;
+    var chip = strip.querySelector('.eta-strip-chip.is-on');
+    if (!chip) return;
+    strip.scrollLeft = chip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2;
+  }
+
+  /* ---------- 商品拖拽排序：跟手 + 其他条目让位 ---------- */
+  var drag = null;
+
+  function menuRowEls() {
+    return [].slice.call(document.querySelectorAll('#menuManageList .menu-manage-row'));
+  }
+
+  /* FLIP：先量位置 → 改 DOM → 反向位移 → 下一帧归零，其他条目被"挤开"而不是瞬移 */
+  function flipMove(container, mutate) {
+    var before = [];
+    [].slice.call(container.children).forEach(function (el) {
+      before.push({ el: el, top: el.getBoundingClientRect().top });
+    });
+    mutate();
+    before.forEach(function (item) {
+      if (!item.el.isConnected) return;
+      var dy = item.top - item.el.getBoundingClientRect().top;
+      if (!dy) return;
+      item.el.style.transition = 'none';
+      item.el.style.transform = 'translateY(' + dy + 'px)';
+      requestAnimationFrame(function () {
+        item.el.style.transition = 'transform 190ms var(--e-2)';
+        item.el.style.transform = '';
+      });
+    });
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    var h = e.target && e.target.closest ? e.target.closest('.drag-handle') : null;
+    if (!h) return;
+    var row = h.closest('.menu-manage-row');
+    if (!row) return;
+    e.preventDefault();
+
+    var rect = row.getBoundingClientRect();
+    var ghost = row.cloneNode(true);
+    ghost.classList.add('mm-ghost');
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    document.body.appendChild(ghost);
+
+    drag = { row: row, ghost: ghost, list: row.parentNode, startY: e.clientY };
+    row.classList.add('is-dragging');
+    document.body.classList.add('is-dragging-item');
+    try { h.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    e.preventDefault();
+    drag.ghost.style.transform = 'translateY(' + (e.clientY - drag.startY) + 'px)';
+
+    /* 用 offsetTop 而不是 getBoundingClientRect：FLIP 过渡期间元素带 transform，
+       读到的 rect 是"半路"位置，会让插入点算错。offsetTop 不受 transform 影响。 */
+    var ghostBox = drag.ghost.getBoundingClientRect();
+    var listTop = drag.list.getBoundingClientRect().top;
+    var ghostCenter = ghostBox.top + ghostBox.height / 2 - listTop + drag.list.scrollTop;
+    var listBase = drag.list.offsetTop;
+    var others = menuRowEls().filter(function (r) { return r !== drag.row; });
+    var target = null;
+    for (var i = 0; i < others.length; i++) {
+      var mid = others[i].offsetTop - listBase + others[i].offsetHeight / 2;
+      if (ghostCenter < mid) { target = others[i]; break; }
+    }
+    if (target === drag.row.nextElementSibling) return;
+    if (!target && drag.row === drag.list.lastElementChild) return;
+    flipMove(drag.list, function () {
+      if (target) drag.list.insertBefore(drag.row, target);
+      else drag.list.appendChild(drag.row);
+    });
+  });
+
+  function endMenuDrag() {
+    if (!drag) return;
+    var row = drag.row;
+    var movedId = row.dataset.menuId;
+    if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+    row.classList.remove('is-dragging');
+    document.body.classList.remove('is-dragging-item');
+
+    var ids = menuRowEls().map(function (r) { return r.dataset.menuId; });
+    var next = [];
+    ids.forEach(function (id) {
+      var m = store.menu.find(function (x) { return x.id === id; });
+      if (m) next.push(m);
+    });
+    var moved = store.menu.find(function (x) { return x.id === movedId; });
+    if (next.length === store.menu.length) {
+      store.menu = next;
+      saveStore();
+    }
+    drag = null;
+    renderAll();
+    requestAnimationFrame(refreshAllScrollFades);
+    if (moved) toast(moved.name + ' 已移到第 ' + (ids.indexOf(movedId) + 1) + ' 位');
+  }
+
+  document.addEventListener('pointerup', endMenuDrag);
+  document.addEventListener('pointercancel', endMenuDrag);
+
+  /* ---------- 核验键盘（数字大键盘） ---------- */
   document.getElementById('kp').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
+    state.justVerifiedId = null;
     var k = b.dataset.k;
     if (k === 'del') state.verifyInput = state.verifyInput.slice(0, -1);
     else if (k === 'clr') state.verifyInput = '';
-    else if (state.verifyInput.length < 4) state.verifyInput += k;
+    else if (state.verifyInput.length < 4) state.verifyInput += k.toUpperCase();
+    renderOwnerVerify();
+  });
+
+  /* ---------- 核验页：直接用系统键盘输入任意字母/数字 ---------- */
+  document.getElementById('verifyDirectInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4);
+    e.target.value = v;
+    state.verifyInput = v;
+    state.justVerifiedId = null;
     renderOwnerVerify();
   });
 
@@ -1498,12 +2298,15 @@
     if (state.screen !== 'verify') return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     var k = e.key.toUpperCase();
-    if (/^[0-9A-D]$/.test(k)) {
+    if (/^[0-9A-Z]$/.test(k)) {
+      state.justVerifiedId = null;
       if (state.verifyInput.length < 4) state.verifyInput += k;
     } else if (e.key === 'Backspace') {
       e.preventDefault();
+      state.justVerifiedId = null;
       state.verifyInput = state.verifyInput.slice(0, -1);
     } else if (e.key === 'Escape') {
+      state.justVerifiedId = null;
       state.verifyInput = '';
     } else return;
     renderOwnerVerify();
@@ -1531,20 +2334,29 @@
     renderOwnerRecon();
   });
 
-  /* ---------- 重置演示数据 ---------- */
+  /* ---------- 重置演示数据（顶部工具栏） ---------- */
   document.getElementById('resetDemoBtn').addEventListener('click', function () {
+    clearClaimTimer();
+    claim.active = false;
+    claim.phase = 'choice';
+    claim.orderId = null;
+    claim.draft = '';
     store = createDefaultStore();
     state.cart = { kaochang: 1, shouzhuab: 1 };
     state.cartExpanded = false;
     state.activeOrderId = 'ORD-27';
-    state.verifyInput = 'A2B7';
+    state.freshCodeOrderId = null;
+    state.justVerifiedId = null;
+    state.verifyInput = '';
+    state.etaMode = 'now';
+    state.etaTime = '17:30';
     saveStore();
     renderAll();
     toast('已恢复默认演示数据');
   });
 
   /* ==========================================================================
-     12 · 画廊对比模式
+     14 · 画廊对比模式
      ========================================================================== */
   function galUrl(skin, screen) {
     return location.pathname +
@@ -1558,7 +2370,6 @@
     gal.built = true;
 
     SKINS.forEach(function (s) {
-      // 画面里不放任何覆盖物:预览就是手机页面本身,一像素都不盖
       var box = document.createElement('div');
       box.className = 'gbox';
       box.dataset.galSkin = s[0];
@@ -1573,7 +2384,6 @@
       f.src = galUrl(s[0], state.screen);
       box.appendChild(f);
 
-      // 点哪个主题,就用哪个主题回到单页
       box.addEventListener('click', function () { exitGallery(s[0]); });
       box.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1595,17 +2405,9 @@
     } catch (e) {}
   }
 
-  /**
-   * 对比模式:把当前屏同步给三个预览,外层一概不动。
-   *
-   * 走 postMessage 而不是改 src,是为了不重载、不白闪。
-   * 但 file:// 下 iframe 是跨源的,消息可能送不进还没挂好监听文档,
-   * 所以每个预览必须回 ack;260ms 没回的直接退回改 src 重载,保证一定切得动。
-   */
   function broadcastScreen(screen) {
     gal.screen = screen;
 
-    // 学生端是手机,摊主端是平板;预览尺寸跟着屏走
     var mode = TABLET_SCREENS[screen] ? 'tablet' : 'phone';
     if (gallery.dataset.galMode !== mode) gallery.dataset.galMode = mode;
 
@@ -1619,17 +2421,16 @@
     });
 
     setTimeout(function () {
-      if (seq !== gal.seq) return;           // 已经又切过一次,这一轮作废
+      if (seq !== gal.seq) return;
       frames.forEach(function (f) {
         if (f.acked === seq) return;
         var want = galUrl(f.skin, screen);
-        if (f.el.getAttribute('src') === want) return;   // 本来就是这个屏,不必重载
-        f.el.src = want;                     // 兜底:重载一定能到
+        if (f.el.getAttribute('src') === want) return;
+        f.el.src = want;
       });
     }, 260);
   }
 
-  // 预览收到切屏指令后回 ack;用它判断 postMessage 是否真的送达
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!d || d.type !== 'tan-screen-ack') return;
@@ -1648,7 +2449,7 @@
     document.body.classList.add('in-gallery');
 
     gallery.setAttribute('data-on', '');
-    stage.hidden = true;
+    stageEl.hidden = true;
     bSingle.setAttribute('aria-pressed', 'false');
     bGallery.setAttribute('aria-pressed', 'true');
 
@@ -1671,7 +2472,7 @@
     document.body.classList.remove('in-gallery');
 
     gallery.removeAttribute('data-on');
-    stage.hidden = false;
+    stageEl.hidden = false;
     bSingle.setAttribute('aria-pressed', 'true');
     bGallery.setAttribute('aria-pressed', 'false');
 
@@ -1686,19 +2487,17 @@
   bGallery.addEventListener('click', enterGallery);
 
   /* ==========================================================================
-     13 · 启动
+     15 · 启动
      ========================================================================== */
   if (q.get('bare')) {
     document.body.classList.add('bare');
 
-    // 对比模式的预览由外层驱动:外层点「屏幕」,这里跟着切
     window.addEventListener('message', function (e) {
       var d = e.data;
       if (!d || d.type !== 'tan-screen') return;
 
       var target = pick(String(d.screen), SCREEN_IDS, null);
 
-      // 先回执,外层靠它判断这条消息有没有真的送到
       try {
         window.parent.postMessage({ type: 'tan-screen-ack', seq: d.seq, screen: d.screen }, '*');
       } catch (err) {}

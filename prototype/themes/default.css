@@ -33,8 +33,8 @@
   --ac: oklch(53.5% .225 27);
   --ac-2: oklch(44.0% .210 27);
   --ac-3: oklch(15.0% 0 0);
-  --ac-soft: oklch(96.0% .028 27);
-  --ac-ring: oklch(53.5% .225 27 / .20);
+  --ac-soft: oklch(91.5% .052 27);
+  --ac-ring: oklch(53.5% .225 27 / .26);
   --ac-ink: oklch(100% 0 0);
 
   /* 5. 状态 */
@@ -121,8 +121,14 @@
   --fx-press: none;
   --fx-bg: none;
 
-  /* 16. 选中态：朱砂整圈描边（直角）+ 淡红纸底 */
-  --sel-w: 2px;
+  /* 16. 选中态：朱砂整圈粗描边（直角 3px）+ 浓郁朱砂浅纸底 */
+  --sel-w: 3px;
   --sel-c: var(--ac);
-  --sel-mix: 34%;
+  --sel-mix: 78%;
+
+  /* 17. 盲盒礼券（第三套独立色系，不占 --ac 也不占 --sf-inv） */
+  --mys-face: oklch(97.4% .008 250);
+  --mys-line: oklch(38.0% .085 255);
+  --mys-band: oklch(38.0% .085 255);
+  --mys-ink: oklch(100% 0 0);
 }

@@ -133,4 +133,10 @@
   --sel-w: 2.5px;
   --sel-c: var(--ac);
   --sel-mix: 42%;
+
+  /* 17. 盲盒礼券（深紫，和钴蓝强调色、深靛反白色都拉开） */
+  --mys-face: oklch(97.2% .022 300);
+  --mys-line: oklch(50.0% .160 300);
+  --mys-band: oklch(50.0% .160 300);
+  --mys-ink: oklch(100% 0 0);
 }
