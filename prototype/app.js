@@ -9,20 +9,22 @@
     ['blue',    '蓝',   'STICKER']
   ];
 
-  /* 学生端只有 首页 / 取餐码 / 玩法 三屏；「我的·历史订单」整屏删除 */
+  /* 学生端 5 屏：首页 / 付款 / 取餐码 / 我的订单 / 玩法 */
   var SCREENS = [
     ['home',   '首页'],
     ['pay',    '付款'],
     ['code',   '取餐码'],
+    ['find',   '我的订单'],
     ['play',   '玩法'],
     ['queue',  '摊主·队列'],
     ['verify', '摊主·核验'],
+    ['reset',  '摊主·密码重置'],
     ['cash',   '摊主·现金'],
     ['manage', '摊主·管理'],
     ['recon',  '摊主·对账']
   ];
 
-  var TABLET_SCREENS = { queue: 1, verify: 1, cash: 1, manage: 1, recon: 1 };
+  var TABLET_SCREENS = { queue: 1, verify: 1, reset: 1, cash: 1, manage: 1, recon: 1 };
   var FX_KEYS = ['awning', 'title', 'card', 'code', 'press', 'bg'];
   var STORAGE_KEY = 'xiaotan_proto_v47_state';
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
@@ -230,8 +232,26 @@
     };
 
     s.menu.forEach(function (m) { m.cat = catOfProduct(m); });
-    s.catDefaults = DEFAULT_CATS.slice();
-    s.catFilter = DEFAULT_CATS.slice();
+
+    /* 身份 = 名字 + 4 位密码。演示数据里给几份档案，订单挂到档案上（改名不挪单）。 */
+    s.people = [
+      { name: '麻辣小土豆',   pin: '1122', createdAt: '2026-11-20' },
+      { name: '多汁烤肠侠',   pin: '0520', createdAt: '2026-11-22' },
+      { name: '嘎嘣脆鸡排',   pin: '8888', createdAt: '2026-11-24' },
+      { name: '芋泥啵啵',     pin: '3742', createdAt: '2026-11-26' },
+      { name: '刚来的新同学', pin: '0000', createdAt: '2026-11-27' }
+    ];
+    s.retiredNames = [];
+    /* 演示账号要能一次看全四种形态：待取、待付款、已取、以及一个 7 样的长单（会折成三行 + 省略号）。
+       所以把这几单集中挂给「多汁烤肠侠」；第五位「刚来的新同学」故意留零单。 */
+    var demoOwnerById = {
+      'ORD-27': '多汁烤肠侠', 'ORD-28': '多汁烤肠侠',
+      'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠'
+    };
+    var demoOwners = ['麻辣小土豆', '嘎嘣脆鸡排', '芋泥啵啵'];
+    s.orders.forEach(function (o, i) {
+      if (!o.personName) o.personName = demoOwnerById[o.id] || demoOwners[i % demoOwners.length];
+    });
     return s;
   }
 
@@ -260,18 +280,28 @@
         m.isMystery = !!m.isMystery;
         m.cat = catOfProduct(m);
       });
-      parsed.catDefaults = normalizeCatIds(parsed.catDefaults);
-      if (!parsed.catDefaults.length) parsed.catDefaults = DEFAULT_CATS.slice();
-      /* catFilter 允许是空数组（学生把品类全取消），只有"从没存过"才回落到默认 */
-      if (Array.isArray(parsed.catFilter)) {
-        parsed.catFilter = normalizeCatIds(parsed.catFilter);
-      } else {
-        parsed.catFilter = parsed.catDefaults.slice();
+      if (!Array.isArray(parsed.people) || !parsed.people.length) {
+        parsed.people = [
+          { name: '麻辣小土豆',   pin: '1122', createdAt: '2026-11-20' },
+          { name: '多汁烤肠侠',   pin: '0520', createdAt: '2026-11-22' },
+          { name: '嘎嘣脆鸡排',   pin: '8888', createdAt: '2026-11-24' },
+          { name: '芋泥啵啵',     pin: '3742', createdAt: '2026-11-26' },
+          { name: '刚来的新同学', pin: '0000', createdAt: '2026-11-27' }
+        ];
       }
-      (parsed.orders || []).forEach(function (o) {
+      if (!Array.isArray(parsed.retiredNames)) parsed.retiredNames = [];
+      (parsed.orders || []).forEach(function (o, i) {
         if (!o.slip) o.slip = rollOrderSlip(o.seq || 1);
         if (!o.etaMode) o.etaMode = 'now';
         o.isCustomCode = !!o.isCustomCode;
+        if (!o.personName) {
+          var byId = {
+            'ORD-27': '多汁烤肠侠', 'ORD-28': '多汁烤肠侠',
+            'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠'
+          };
+          var owners = ['麻辣小土豆', '嘎嘣脆鸡排', '芋泥啵啵'];
+          o.personName = byId[o.id] || owners[i % owners.length];
+        }
         normalizeOrderEta(o);
       });
       parsed._v47 = true;
@@ -304,12 +334,14 @@
     skin: pick(q.get('skin'), SKIN_IDS, 'default'),
     screen: pick(q.get('screen'), SCREEN_IDS, 'home'),
     demo: pick(q.get('demo'), ['small', 'full'], 'full'),
-    cart: { kaochang: 3, shouzhuab: 1, guandong: 4, kaolengmian: 2, doujiang: 2, tanghulu: 1 },
+    /* 演示起点：挑三样就够，不把关东煮、手抓饼这类先塞进去 */
+    cart: { manghe: 1, kaochang: 1 },
     cartExpanded: false,
     activeOrderId: 'ORD-27',
     freshCodeOrderId: null,
     justVerifiedId: null,
     queueFilter: 'all',
+    queueQuery: '',
     verifyInput: '',
     etaMode: 'now',        // 'now' 立即取餐 | 'custom' 预约到具体时刻
     etaDay: 'today',       // 'today' | 'tomorrow'，只在 custom 下有值
@@ -317,7 +349,29 @@
     reserveOpen: false,
     cashDraft: { kaochang: 2, shouzhuab: 1 },
     reconGran: 'day',
-    reconKey: 'day:2026-11-27'
+    reconKey: 'day:2026-11-27',
+    /* 身份：名字 + 4 位密码。auth 是当前登录的名字，null 表示没登录 */
+    auth: null,
+    /* 称呼抽屉：mode = 'pay'（付款前填）| 'edit'（登录后改） */
+    whoOpen: false,
+    whoMode: 'pay',
+    whoDraft: { name: '', pin: '' },
+    whoPinShown: false,
+    whoNewPin: '',
+    whoPayNext: false,
+    /* 商品详情抽屉：null 表示关着 */
+    pdId: null,
+    odId: null,
+    whoMsg: '',
+    /* 我的订单页的登录草稿 */
+    findDraft: { name: '', pin: '' },
+    findPinShown: false,
+    findMsg: '',
+    /* 摊主端密码重置 */
+    resetQuery: '',
+    resetTarget: null,
+    resetNewPin: '',
+    resetMsg: ''
   };
 
   /* 取餐码「5 秒一次自定义」流程状态 */
@@ -450,6 +504,8 @@
 
     state.screen = id;
     state.cartExpanded = false;
+    state.pdId = null;
+    state.odId = null;
     /* 面板挂在 .phone-body 上，不随 .sc 隐藏，切屏要手动收起 */
     state.reserveOpen = false;
     if (id !== 'verify') state.justVerifiedId = null;
@@ -609,69 +665,22 @@
   }
 
   /* 首页只列出"勾选中"的品类；空勾选不算错误，给一个明确的回全部出口 */
+  /* 首页不做品类筛选：只按摊主拖出来的顺序给全量菜单 */
   function visibleMenu() {
-    var sel = store.catFilter || [];
-    return getOrderedMenu().filter(function (m) { return sel.indexOf(m.cat) >= 0; });
+    return getOrderedMenu();
   }
 
-  function isAllCatsOn() {
-    var sel = store.catFilter || [];
-    return CAT_IDS.every(function (id) { return sel.indexOf(id) >= 0; });
-  }
 
-  function renderCatBar() {
-    var bar = document.getElementById('catBar');
-    if (!bar) return;
-    /* 收摊态不做筛选：那张屏只需要说清楚"今天没了" */
-    if (!store.shopOpen) { bar.innerHTML = ''; bar.hidden = true; return; }
-    bar.hidden = false;
 
-    var sel = store.catFilter || [];
-    var html = '<button class="pill cat-chip is-all" type="button" data-cat-op="all" aria-pressed="' +
-      isAllCatsOn() + '">全部</button>';
-    html += CATS.map(function (c) {
-      var n = store.menu.filter(function (m) { return m.cat === c.id; }).length;
-      return '<button class="pill cat-chip" type="button" data-cat-op="' + c.id + '" aria-pressed="' +
-        (sel.indexOf(c.id) >= 0) + '">' +
-        c.label + '<em>' + n + '</em>' +
-      '</button>';
-    }).join('');
-    bar.innerHTML = html;
-  }
 
-  function catEmptyHtml() {
-    return '<div class="cat-empty surface surface--flat">' +
-      '<b>这几个品类都没勾</b>' +
-      '<span>今天一共 ' + store.menu.length + ' 样，点「全部」一次看全</span>' +
-      '<button class="pill" type="button" data-cat-op="all">全部显示</button>' +
-    '</div>';
-  }
 
-  function toggleCat(id) {
-    if (id === 'all') {
-      store.catFilter = CAT_IDS.slice();
-    } else {
-      var next = (store.catFilter || []).slice();
-      var at = next.indexOf(id);
-      if (at >= 0) next.splice(at, 1); else next.push(id);
-      store.catFilter = normalizeCatIds(next);
-    }
-    saveStore();
-    /* 重渲染会重建 feedScroll，滚动位置得自己接上 */
-    var feedScrollEl = document.getElementById('feedScroll');
-    var scrollTop = feedScrollEl ? feedScrollEl.scrollTop : 0;
-    renderStudentHome();
-    feedScrollEl = document.getElementById('feedScroll');
-    if (feedScrollEl) feedScrollEl.scrollTop = scrollTop;
-  }
-
+  /* 演示起点：挑几样就够，别把整个菜单都点亮。
+     关东煮、手抓饼这两样故意不选——它们留白，才看得出"没选"是什么样。 */
   var DEMO_CARTS = {
-    small: { kaochang: 1, shouzhuab: 1, guandong: 2 },
+    small: { manghe: 1, kaochang: 1 },
     full: {
-      manghe: 1, kaochang: 3, guandong: 4, shouzhuab: 2, tudou: 1, roujiamo: 2,
-      suanmei: 2, jidanbing: 1, kaolengmian: 2, guilin: 1, doujiang: 3, chuntian: 2,
-      tanghulu: 1, jianbing: 1, youtiao: 2, chaomian: 1, xiangchang: 2, naicha: 2,
-      shuiguiguo: 0, bingfen: 0
+      manghe: 1, kaochang: 2, kaolengmian: 1,
+      naicha: 1, suanmei: 1
     }
   };
 
@@ -1036,13 +1045,9 @@
 
     document.getElementById('studentNoticeBox').textContent = store.notice;
 
-    /* 品类筛选：默认只勾一部分，摊主可在管理页改默认集合 */
-    renderCatBar();
-    var shownMenu = store.shopOpen ? visibleMenu() : getOrderedMenu();
+    var shownMenu = getOrderedMenu();
     document.getElementById('menuCountNote').textContent = store.shopOpen
-      ? (shownMenu.length === store.menu.length
-          ? (store.menu.length + ' 样')
-          : (shownMenu.length + ' / ' + store.menu.length + ' 样'))
+      ? (shownMenu.length + ' 样')
       : '已打烊';
 
     /* 预约按钮的文案跟着 eta 状态走，别只在面板里更新 */
@@ -1066,7 +1071,6 @@
     }
 
     feedScroll.innerHTML = closedHtml +
-      (shownMenu.length ? '' : catEmptyHtml()) +
       shownMenu.map(function (m) {
         return buildProductCardHtml(m, state.cart[m.id] || 0, 'data-cart-op', store.shopOpen);
       }).join('');
@@ -1430,14 +1434,21 @@
   }
 
   function renderOwnerQueue() {
+    var key = String(state.queueQuery || '').trim();
+    var upKey = key.toUpperCase();
+
     var list = sortQueueOrders(store.orders.filter(function (o) {
-      if (state.queueFilter === 'all') return true;
-      return o.status === state.queueFilter;
+      if (state.queueFilter !== 'all' && o.status !== state.queueFilter) return false;
+      if (!key) return true;
+      return (o.personName || '').indexOf(key) >= 0 ||
+        String(o.code || '').toUpperCase() === upKey ||
+        String(o.code || '').toUpperCase().indexOf(upKey) === 0;
     }));
 
     var box = document.getElementById('ownerQueueList');
     if (list.length === 0) {
-      box.innerHTML = '<div style="padding:var(--sp-6);color:var(--tx-3)">当前筛选下没有订单</div>';
+      box.innerHTML = '<div style="padding:var(--sp-6);color:var(--tx-3)">' +
+        (key ? '没找到「' + escapeAttr(key) + '」' : '当前筛选下没有订单') + '</div>';
       return;
     }
 
@@ -1450,15 +1461,18 @@
       /* 三种状态一律给同一种标签，别一个按钮一个裸文字 */
       if (o.status === 'pending_pay') {
         codeHtml = '<div class="qcode is-empty">待付</div>';
-        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
+        subHtml = etaHtml + '<span class="qname">' + escapeAttr(o.personName || '') + '</span> · 第 ' +
+          o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
         actHtml = '<span class="qstatus is-wait">待付款</span>';
       } else if (o.status === 'pending_pickup') {
         codeHtml = '<div class="qcode">' + o.code + '</div>';
-        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · 已付 ¥' + o.total;
+        subHtml = etaHtml + '<span class="qname">' + escapeAttr(o.personName || '') + '</span> · 第 ' +
+          o.seq + ' 单 · ' + o.time + ' · 已付 ¥' + o.total;
         actHtml = '<button class="qstatus is-go" type="button" data-q-act="pickup" data-id="' + o.id + '">已取</button>';
       } else {
         codeHtml = '<div class="qcode">' + o.code + '</div>';
-        subHtml = etaHtml + '第 ' + o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
+        subHtml = etaHtml + '<span class="qname">' + escapeAttr(o.personName || '') + '</span> · 第 ' +
+          o.seq + ' 单 · ' + o.time + ' · ¥' + o.total;
         actHtml = '<span class="qstatus is-done">已完成</span>';
       }
 
@@ -1521,7 +1535,7 @@
         '<div class="standby-slots">' + slots + '</div>' +
         '<div class="standby-copy">' +
           '<b>等待输入 4 位取餐码</b>' +
-          '<span>左侧键盘点按，或用下方键盘直接打任意字母 · 也可点右侧待取单直接调出</span>' +
+          '<span>左侧键盘输码，或在下面直接打名字 · 也可点右侧待取单直接调出</span>' +
         '</div>' +
       '</div>' +
       '<div class="standby-list-wrap">' +
@@ -1538,27 +1552,66 @@
     syncVerifyInputs();
 
     var card = document.getElementById('verdictCard');
+    var raw = String(state.verifyInput || '').trim();
+    var upper = raw.toUpperCase();
+    /* 1–4 位纯数字/字母 → 取餐码；其他长度或带中文 → 按名字搜 */
+    var codeShaped = /^[0-9A-Z]{1,4}$/.test(upper);
+    var nameMode = !!raw && !codeShaped;
+    var matched = null;
 
-    if (state.verifyInput.length < 4) {
+    if (nameMode) {
+      var hits = store.orders.filter(function (o) {
+        return (o.personName || '').indexOf(raw) >= 0;
+      });
+
+      if (hits.length === 1) {
+        matched = hits[0];
+      } else {
+        card.className = 'verdict-card';
+        card.innerHTML = hits.length
+          ? '<div class="verdict-standby">' +
+              '<div class="standby-copy"><b>「' + escapeAttr(raw) + '」命中 ' + hits.length + ' 单</b>' +
+              '<span>点一条直接调出核验</span></div>' +
+              hits.map(function (o) {
+                return '<button class="standby-order-btn" type="button" data-fill-code="' + o.code + '">' +
+                  '<span class="standby-code">' + o.code + '</span>' +
+                  '<span class="standby-meta">' +
+                    '<b>' + escapeAttr(o.personName || '') + ' · ' +
+                      escapeAttr(o.items.map(function (it) { return it.name + '×' + it.qty; }).join(' · ')) + '</b>' +
+                    '<span>' + escapeAttr(o.time || '') + ' · ¥' + Number(o.total || 0).toFixed(2) + '</span>' +
+                  '</span>' +
+                  '<span class="standby-eta">' + escapeAttr(o.eta || '') + '</span>' +
+                '</button>';
+              }).join('') +
+            '</div>'
+          : '<div class="verdict-empty">' +
+              '<div class="verdict-empty-slots is-bad">' + escapeAttr(raw) + '</div>' +
+              '<b>没有这个名字的单</b>' +
+              '<span>名字要一字不差，也可以让学生直接报 4 位取餐码。</span>' +
+            '</div>';
+        requestAnimationFrame(refreshAllScrollFades);
+        return;
+      }
+    } else if (upper.length < 4) {
       card.className = 'verdict-card';
       card.innerHTML = buildStandbyPanel();
       requestAnimationFrame(refreshAllScrollFades);
       return;
-    }
+    } else {
+      matched = store.orders.filter(function (o) {
+        return o.code && o.code.toUpperCase() === upper;
+      })[0] || null;
 
-    var matched = store.orders.find(function (o) {
-      return o.code && o.code.toUpperCase() === state.verifyInput.toUpperCase();
-    });
-
-    if (!matched) {
-      card.className = 'verdict-card bad is-matched';
-      card.innerHTML =
-        '<div class="verdict-empty">' +
-          '<div class="verdict-empty-slots is-bad">' + state.verifyInput.toUpperCase() + '</div>' +
-          '<b>无此单 · 请核对取餐码</b>' +
-          '<span>没有找到对应订单，请确认学生手机上的 4 位码是否看错（如 0/O、8/B、1/I）。</span>' +
-        '</div>';
-      return;
+      if (!matched) {
+        card.className = 'verdict-card bad is-matched';
+        card.innerHTML =
+          '<div class="verdict-empty">' +
+            '<div class="verdict-empty-slots is-bad">' + upper + '</div>' +
+            '<b>无此单 · 请核对取餐码</b>' +
+            '<span>没有找到对应订单，请确认学生手机上的 4 位码是否看错（如 0/O、8/B、1/I）。</span>' +
+          '</div>';
+        return;
+      }
     }
 
     var itemsRows = matched.items.map(function (it) {
@@ -1581,11 +1634,13 @@
         '<div>' +
           '<div class="verdict-top">' +
             '<span class="verdict-kicker is-ok">核验通过 · 第 ' + matched.seq + ' 单</span>' +
+          '</div>' +
+          '<div class="verdict-person is-ok">' + escapeAttr(matched.personName || '') + '</div>' +
+          '<div class="verdict-meta-row">' + etaTag +
             '<span class="sec-note">' + matched.time + ' 下单 · 已付 ¥' + matched.total + '</span>' +
           '</div>' +
           '<div class="verdict-code-row">' +
             '<span class="verdict-order-code is-ok">' + matched.code + '</span>' +
-            etaTag +
           '</div>' +
           '<div class="verdict-stamp">✓ 核验成功 · 已给货</div>' +
           '<div class="verdict-items-list">' + itemsRows + '</div>' +
@@ -1595,32 +1650,39 @@
           '清空继续核验下一单' +
         '</button>';
     } else if (matched.status === 'completed') {
-      card.className = 'verdict-card bad is-matched';
+      /* 已核验态：跟「核验成功」同一套排版语言（同尺寸的印章、同一块状态条），
+         只是把整张单做成"已经撕下的存根"——码与商品划线、颜色退到次级。 */
+      card.className = 'verdict-card is-spent is-matched';
       card.innerHTML =
         '<div>' +
           '<div class="verdict-top">' +
-            '<span class="verdict-kicker is-bad">已核验过 · 防重复取货</span>' +
+            '<span class="verdict-kicker is-spent">已取过 · 防重复给货</span>' +
             '<span class="sec-note">第 ' + matched.seq + ' 单</span>' +
           '</div>' +
-          '<div class="verdict-code-row">' +
-            '<span class="verdict-order-code is-done">' + matched.code + '</span>' +
-            etaTag +
+          '<div class="verdict-person is-spent">' + escapeAttr(matched.personName || '') + '</div>' +
+          '<div class="verdict-meta-row">' + etaTag +
+            '<span class="sec-note">' + matched.time + ' 下单 · 共 ¥' + matched.total + '</span>' +
           '</div>' +
-          '<div class="verdict-items-list is-done">' + itemsRows + '</div>' +
-          '<div class="verdict-meta-line">' + matched.time + ' 下单 · 共 ¥' + matched.total + '</div>' +
+          '<div class="verdict-code-row is-spent">' +
+            '<span class="verdict-order-code is-spent">' + matched.code + '</span>' +
+          '</div>' +
+          '<div class="verdict-items-list is-spent">' + itemsRows + '</div>' +
+          '<div class="verdict-stamp is-spent">已 取</div>' +
         '</div>' +
-        '<div class="verdict-status-bar">此订单已完成取货，取餐码已失效</div>';
+        '<div class="verdict-status-bar is-spent">这单已经取过货了 · 取餐码作废，别再给一次</div>';
     } else {
       card.className = 'verdict-card ok is-matched';
       card.innerHTML =
         '<div>' +
           '<div class="verdict-top">' +
             '<span class="verdict-kicker">待取订单 · 第 ' + matched.seq + ' 单</span>' +
+          '</div>' +
+          '<div class="verdict-person">' + escapeAttr(matched.personName || '') + '</div>' +
+          '<div class="verdict-meta-row">' + etaTag +
             '<span class="sec-note">' + matched.time + ' 下单 · 已付 ¥' + matched.total + '</span>' +
           '</div>' +
           '<div class="verdict-code-row">' +
             '<span class="verdict-order-code">' + matched.code + '</span>' +
-            etaTag +
           '</div>' +
           '<div class="verdict-items-list">' + itemsRows + '</div>' +
           verifyHintsHtml +
@@ -1687,15 +1749,6 @@
     var openBtn = document.getElementById('toggleOpenBtn');
     openBtn.textContent = store.shopOpen ? '营业中（点此收摊）' : '已收摊（点此开摊）';
     openBtn.className = 'mini-btn' + (store.shopOpen ? ' go' : '');
-
-    /* 首页默认品类：摊主决定首屏先给哪几类，学生进页面后可以自己再改 */
-    var defBox = document.getElementById('catDefaultPills');
-    if (defBox) {
-      defBox.innerHTML = CATS.map(function (c) {
-        return '<button class="pill" type="button" data-default-cat="' + c.id + '" aria-pressed="' +
-          ((store.catDefaults || []).indexOf(c.id) >= 0) + '">' + c.label + '</button>';
-      }).join('');
-    }
 
     var listBox = document.getElementById('menuManageList');
     listBox.innerHTML = store.menu.map(function (m) {
@@ -1891,14 +1944,462 @@
     }
   }
 
+  /* ==========================================================================
+     11.5 · 身份：名字 + 4 位密码（订单挂人，不挂名字）
+     ========================================================================== */
+  var NAME_POOL = [
+    '麻辣小土豆', '多汁烤肠侠', '嘎嘣脆鸡排', '芋泥啵啵', '火山年糕',
+    '黄金脆骨', '冰粉不加糖', '烤冷面大王', '豆浆续命怪', '糖葫芦守护者',
+    '夜宵战神', '加蛋加肠', '三块管饱', '酱香小丸子', '手抓饼侠'
+  ];
+
+  function findPerson(name) {
+    var key = String(name || '').trim();
+    if (!key) return null;
+    return store.people.filter(function (p) { return p.name === key; })[0] || null;
+  }
+
+  function suggestName() {
+    var used = {};
+    store.people.forEach(function (p) { used[p.name] = 1; });
+    (store.retiredNames || []).forEach(function (n) { used[n] = 1; });
+    var pool = NAME_POOL.filter(function (n) { return !used[n]; });
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+    var base = NAME_POOL[Math.floor(Math.random() * NAME_POOL.length)];
+    var n = 2;
+    while (used[base + '·' + n]) n++;
+    return base + '·' + n;
+  }
+
+  function ordersOfPerson(name) {
+    return store.orders.filter(function (o) { return o.personName === name; });
+  }
+
+  function personMeta(name) {
+    var list = ordersOfPerson(name);
+    return list.length ? '共 ' + list.length + ' 单' : '还没有单';
+  }
+
+  function personLastLine(name) {
+    var last = ordersOfPerson(name)[0];
+    if (!last) return '还没有单';
+    return '最近一单 ' + (last.time || '') + ' · ¥' + Number(last.total || 0).toFixed(2);
+  }
+
+  /* 一次提交：名字不存在就建档，存在就核密码 */
+  function submitIdentity(name, pin, opts) {
+    name = String(name || '').trim();
+    pin = String(pin || '').trim();
+    opts = opts || {};
+
+    if (!name) return { ok: false, msg: '先起个名字' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, msg: '密码要 4 位数字' };
+
+    var p = findPerson(name);
+
+    if (!p) {
+      if (!opts.allowCreate) return { ok: false, msg: '没有这个档案，名字要一字不差' };
+      if ((store.retiredNames || []).indexOf(name) >= 0) {
+        return { ok: false, msg: '这个名字已经停用了，换一个' };
+      }
+      p = { name: name, pin: pin, createdAt: 'today' };
+      store.people.push(p);
+      saveStore();
+      return { ok: true, person: p, created: true };
+    }
+
+    if (p.pin !== pin) return { ok: false, msg: '名字或密码不对' };
+    return { ok: true, person: p };
+  }
+
+  /* ---------- 订单详情抽屉 ---------- */
+  function renderOrderSheet() {
+    var sheet = document.getElementById('odSheet');
+    var backdrop = document.getElementById('odBackdrop');
+    if (!sheet || !backdrop) return;
+
+    var open = !!state.odId;
+    sheet.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    if (!open) return;
+
+    var o = store.orders.filter(function (x) { return x.id === state.odId; })[0];
+    if (!o) { state.odId = null; sheet.classList.remove('is-open'); backdrop.classList.remove('is-open'); return; }
+
+    var done = o.status === 'completed';
+    document.getElementById('odTitle').textContent = done ? '已取的订单' : '订单详情';
+
+    var rows = (o.items || []).map(function (it) {
+      return '<div class="od-row"><span>' + escapeAttr(it.name + ' × ' + it.qty) + '</span>' +
+        '<em>¥' + (it.price * it.qty).toFixed(2) + '</em></div>';
+    }).join('');
+
+    var codeBlock = o.status === 'pending_pay'
+      ? '<div class="od-code is-none">还没出码 · 付款后才有取餐码</div>'
+      : '<div class="od-code">' + escapeAttr(o.code || '----') + '</div>';
+
+    document.getElementById('odBody').innerHTML =
+      codeBlock +
+      '<div class="od-meta">' +
+        '<span>取餐时间 <b>' + escapeAttr(o.eta || '') + '</b></span>' +
+        '<span>' + escapeAttr(o.time || '') + ' 下单</span>' +
+      '</div>' +
+      '<div class="od-list">' + rows + '</div>' +
+      '<div class="od-total"><span>合计</span><b>¥' + Number(o.total || 0).toFixed(2) + '</b></div>' +
+      (done ? '<div class="od-stamp">✓ 已取货</div>' : '');
+  }
+
+  function openOrderSheet(id) {
+    state.odId = id;
+    renderOrderSheet();
+  }
+
+  function closeOrderSheet() {
+    state.odId = null;
+    renderOrderSheet();
+  }
+
+  /* ---------- 商品详情抽屉 ---------- */
+  function renderProductSheet() {
+    var sheet = document.getElementById('pdSheet');
+    var backdrop = document.getElementById('pdBackdrop');
+    if (!sheet || !backdrop) return;
+
+    var open = !!state.pdId;
+    sheet.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    if (!open) return;
+
+    var m = store.menu.filter(function (x) { return x.id === state.pdId; })[0];
+    if (!m) { state.pdId = null; sheet.classList.remove('is-open'); backdrop.classList.remove('is-open'); return; }
+
+    var qty = state.cart[m.id] || 0;
+    document.getElementById('pdTitle').textContent = m.name;
+
+    var tagHtml = m.tag
+      ? '<span class="rtag' + (m.tag === '上新' ? ' new' : (m.isMystery ? ' mystery' : '')) + '">' + m.tag + '</span>'
+      : '';
+
+    /* 缩略图位：现在是艺术字，后期换成图片时把这里换成 <img> 即可 */
+    var art = '<div class="pd-art">' + m.art + '</div>';
+
+    var ctl = (m.soldOut || !store.shopOpen)
+      ? '<span class="soldout-pill">' + (store.shopOpen ? '售罄' : '已收摊') + '</span>'
+      : '<div class="stepper pd-stepper">' +
+          '<button class="step-btn minus" type="button" data-cart-op="minus" data-id="' + m.id + '" aria-label="减少">−</button>' +
+          '<span class="step-qty">' + qty + '</span>' +
+          '<button class="step-btn plus" type="button" data-cart-op="plus" data-id="' + m.id + '" aria-label="增加">+</button>' +
+        '</div>';
+
+    document.getElementById('pdBody').innerHTML =
+      art +
+      '<div class="pd-head">' +
+        '<div class="pd-name">' + m.name + tagHtml + '</div>' +
+        '<div class="pd-sub">' + (m.soldOut ? '今日售完' : m.sub) + '</div>' +
+      '</div>' +
+      '<div class="pd-buy">' +
+        '<span class="price pd-price"><small>¥</small>' + m.price + '</span>' +
+        ctl +
+      '</div>';
+  }
+
+  function openProductSheet(id) {
+    state.pdId = id;
+    state.cartExpanded = false;
+    renderStudentHome();
+    renderProductSheet();
+    renderOrderSheet();
+  }
+
+  function closeProductSheet() {
+    state.pdId = null;
+    renderProductSheet();
+    renderOrderSheet();
+  }
+
+  /* ---------- 付款页的「称呼」行 ---------- */
+  function renderPayWhoRow() {
+    var el = document.getElementById('payWhoValue');
+    if (!el) return;
+    if (state.auth) {
+      el.textContent = state.auth;
+      el.removeAttribute('data-empty');
+    } else {
+      el.textContent = '未填写';
+      el.setAttribute('data-empty', '1');
+    }
+  }
+
+  /* ---------- 称呼抽屉（付款前填 / 登录后改） ---------- */
+  function renderWhoSheet() {
+    var sheet = document.getElementById('whoSheet');
+    var backdrop = document.getElementById('whoBackdrop');
+    if (!sheet || !backdrop) return;
+
+    sheet.classList.toggle('is-open', !!state.whoOpen);
+    backdrop.classList.toggle('is-open', !!state.whoOpen);
+
+    document.getElementById('whoSheetTitle').textContent =
+      state.whoMode === 'edit' ? '改名字 / 密码' : '我的名字';
+
+    var nameEl = document.getElementById('whoNameInput');
+    if (document.activeElement !== nameEl && nameEl.value !== state.whoDraft.name) {
+      nameEl.value = state.whoDraft.name;
+    }
+
+    var pinEl = document.getElementById('whoPinInput');
+    if (document.activeElement !== pinEl && pinEl.value !== state.whoDraft.pin) {
+      pinEl.value = state.whoDraft.pin;
+    }
+    pinEl.type = state.whoPinShown ? 'text' : 'password';
+    document.getElementById('whoPinShow').textContent = state.whoPinShown ? '隐藏' : '显示';
+
+    var isEdit = state.whoMode === 'edit';
+    document.getElementById('whoNewPinField').hidden = !isEdit;
+    if (isEdit) {
+      var np = document.getElementById('whoNewPinInput');
+      if (document.activeElement !== np) np.value = state.whoNewPin || '';
+    }
+
+    document.getElementById('whoHint').textContent = isEdit
+      ? '改名后历史订单还在。新密码留空就是只改名。'
+      : '名字和密码会记住，下次不用再填。忘了密码到摊位找摊主。';
+
+    var msg = document.getElementById('whoMsg');
+    msg.textContent = state.whoMsg || '';
+    msg.classList.toggle('is-ok', !!state.whoMsgOk);
+  }
+
+  function openWhoSheet(mode) {
+    state.whoMode = mode || 'pay';
+    state.whoOpen = true;
+    state.whoMsg = '';
+    state.whoPinShown = false;
+    state.whoNewPin = '';
+    /* 改档要重新输当前密码，所以这里从不预填 —— 预填就等于没校验 */
+    state.whoDraft = state.auth
+      ? { name: state.auth, pin: '' }
+      : { name: state.findDraft.name || '', pin: state.findDraft.pin || '' };
+    renderWhoSheet();
+  }
+
+  function closeWhoSheet() {
+    state.whoOpen = false;
+    state.whoMsg = '';
+    renderWhoSheet();
+  }
+
+  /* ---------- 我的订单 ---------- */
+  function renderStudentFind() {
+    var loginBox = document.getElementById('findLoginBox');
+    var bar = document.getElementById('findProfileBar');
+    var list = document.getElementById('findList');
+    if (!loginBox || !bar || !list) return;
+
+    var authed = !!state.auth;
+    loginBox.hidden = authed;
+    bar.hidden = !authed;
+    document.getElementById('findIntro').hidden = authed;
+    document.getElementById('findStats').hidden = !authed;
+
+    var nameEl = document.getElementById('findNameInput');
+    if (document.activeElement !== nameEl && nameEl.value !== state.findDraft.name) {
+      nameEl.value = state.findDraft.name;
+    }
+    var pinEl = document.getElementById('findPinInput');
+    if (document.activeElement !== pinEl && pinEl.value !== state.findDraft.pin) {
+      pinEl.value = state.findDraft.pin;
+    }
+    pinEl.type = state.findPinShown ? 'text' : 'password';
+    document.getElementById('findPinShow').textContent = state.findPinShown ? '隐藏' : '显示';
+
+    var msg = document.getElementById('findMsg');
+    msg.textContent = state.findMsg || '';
+
+    var sub = document.getElementById('findSubNote');
+
+    if (!authed) {
+      sub.textContent = '名字 + 4 位密码 · 换了手机也能查回取餐码';
+      renderFindDemoChips();
+      list.innerHTML = '';
+      return;
+    }
+
+    var orders = ordersOfPerson(state.auth);
+    document.getElementById('findProfileName').textContent = state.auth;
+    document.getElementById('findProfileMeta').textContent = '共 ' + orders.length + ' 单';
+    sub.textContent = '已登录 · 取餐码忘了就看这里';
+
+    /* 三个小统计：给这一页撑起点内容，也顺手回答了「我到底点了几次」 */
+    var pendingCount = orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
+    var spent = orders.reduce(function (acc, o) { return acc + Number(o.total || 0); }, 0);
+    document.getElementById('findStats').innerHTML =
+      '<div class="find-stat"><b>' + orders.length + '</b><span>总共下单</span></div>' +
+      '<div class="find-stat is-accent"><b>' + pendingCount + '</b><span>待取</span></div>' +
+      '<div class="find-stat"><b>¥' + spent.toFixed(0) + '</b><span>一共花了</span></div>';
+
+    if (!orders.length) {
+      list.innerHTML = '<div class="find-empty">这个名字还没有单。<br>回首页点一份？</div>';
+      return;
+    }
+
+    var MAX_LINES = 3;
+
+    list.innerHTML = orders.map(function (o) {
+      var done = o.status === 'completed';
+      var tag = done
+        ? '<span class="find-tag is-done">已取</span>'
+        : (o.status === 'pending_pay'
+          ? '<span class="find-tag is-wait">待付款</span>'
+          : '<span class="find-tag is-live">待取</span>');
+
+      /* 商品每样一行，最多三行；第 4 样起折成省略号，点开详情看全 */
+      var items = (o.items || []);
+      var lines = items.slice(0, MAX_LINES).map(function (it) {
+        return '<span class="find-order-item">' + escapeAttr(it.name + ' × ' + it.qty) + '</span>';
+      });
+      if (items.length > MAX_LINES) {
+        lines[MAX_LINES - 1] = '<span class="find-order-item is-more">' +
+          escapeAttr(items[MAX_LINES - 1].name + ' × ' + items[MAX_LINES - 1].qty) + ' …' + '</span>';
+      }
+
+      var codeHtml = o.status === 'pending_pay'
+        ? '<span class="find-order-code is-none">未出码</span>'
+        : '<span class="find-order-code"><small>取餐码</small>' + escapeAttr(o.code || '----') + '</span>';
+
+      /* 时间只出现一次：用取餐时间当主时间（下单时间放进详情） */
+      return '<button class="find-order surface' + (done ? ' is-done' : '') + '" type="button" ' +
+          'data-order-open="' + o.id + '">' +
+        '<div class="find-order-top">' +
+          '<span class="find-order-time">' + escapeAttr(o.eta || o.time || '') + '</span>' +
+          '<span class="find-order-amount">¥' + Number(o.total || 0).toFixed(2) + '</span>' +
+        '</div>' +
+        '<div class="find-order-items">' + lines.join('') + '</div>' +
+        '<div class="find-order-foot">' + codeHtml + tag + '</div>' +
+      '</button>';
+    }).join('');
+  }
+
+  /* 演示账号：一个有点单史、一个一单都没有，方便一眼对比两种状态 */
+  function renderFindDemoChips() {
+    var box = document.getElementById('findDemoChips');
+    if (!box) return;
+
+    /* 一个「单最多」的账号（待取 / 待付款 / 已取 / 长单都齐全），一个零单账号 */
+    var rich = store.people.slice().sort(function (a, b) {
+      return ordersOfPerson(b.name).length - ordersOfPerson(a.name).length;
+    })[0];
+    var empty = store.people.filter(function (p) { return !ordersOfPerson(p.name).length; })[0];
+
+    var picks = [rich, empty].filter(Boolean);
+
+    box.innerHTML = picks.map(function (p) {
+      var n = ordersOfPerson(p.name).length;
+      return '<button class="find-demo-chip surface surface--flat" type="button" data-demo-login="' +
+        escapeAttr(p.name) + '">' +
+        '<b>' + escapeAttr(p.name) + '</b>' +
+        '<span>' + (n ? n + ' 单' : '还没有单') + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  /* ---------- 摊主端：密码重置 ---------- */
+  function resetMatches(raw) {
+    var key = String(raw || '').trim();
+    if (!key) return [];
+    var up = key.toUpperCase();
+    return store.people.filter(function (p) {
+      if (p.name.indexOf(key) >= 0) return true;
+      return ordersOfPerson(p.name).some(function (o) {
+        return String(o.code || '').toUpperCase() === up;
+      });
+    });
+  }
+
+  function renderResetList() {
+    var box = document.getElementById('resetCandidateList');
+    if (!box) return;
+
+    var raw = String(state.resetQuery || '').trim();
+    var people = raw ? resetMatches(raw) : store.people.slice(-8).reverse();
+
+    if (!people.length) {
+      box.innerHTML = '<div class="who-hint" style="padding:var(--sp-4)">' +
+        '没找到。名字要一字不差，或者让学生报取餐码。</div>';
+      return;
+    }
+
+    box.innerHTML = people.map(function (p) {
+      var on = p.name === state.resetTarget ? ' is-on' : '';
+      return '<button class="reset-row' + on + '" type="button" data-reset-pick="' +
+        escapeAttr(p.name) + '">' +
+        '<b>' + escapeAttr(p.name) + '</b>' +
+        '<small>' + escapeAttr(personMeta(p.name)) + '</small>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderResetPanel() {
+    var panel = document.getElementById('resetPanel');
+    if (!panel) return;
+
+    var target = state.resetTarget ? findPerson(state.resetTarget) : null;
+    if (!target) {
+      panel.className = 'verdict-card reset-panel';
+      panel.innerHTML =
+        '<div class="reset-empty">' +
+          '<b>左边先找一个学生</b>' +
+          '<span>输名字，或者让学生报取餐码——从码也能找到人。</span>' +
+        '</div>';
+      return;
+    }
+
+    panel.className = 'verdict-card reset-panel';
+
+    /* 时间与金额只出现一次：左边列表给「共 N 单」，这里给最近那一单，不再重复列 */
+    panel.innerHTML =
+      '<div class="reset-head">' +
+        '<b class="reset-name">' + escapeAttr(target.name) + '</b>' +
+        '<span class="who-hint">' + escapeAttr(personLastLine(target.name)) + '</span>' +
+      '</div>' +
+      '<div class="reset-pin-block">' +
+        '<label for="resetPinInput">给他设一个新的 4 位密码</label>' +
+        '<input class="text-input pin-input" id="resetPinInput" type="text" inputmode="numeric" ' +
+          'maxlength="4" placeholder="新的 4 位密码" autocomplete="off" value="' +
+          escapeAttr(state.resetNewPin) + '">' +
+        '<div class="reset-acts">' +
+          '<button class="mini-btn" type="button" data-reset-rand="1">随机一个</button>' +
+          '<button class="cta" type="button" data-reset-save="1">保存新密码</button>' +
+        '</div>' +
+        '<div class="who-msg" id="resetMsg">' + escapeAttr(state.resetMsg || '') + '</div>' +
+      '</div>' +
+      '<button class="ghost reset-view-btn" type="button" data-reset-view="1">以此人身份查看订单</button>';
+  }
+
+  function renderOwnerReset() {
+    var input = document.getElementById('resetSearchInput');
+    if (!input) return;
+    if (document.activeElement !== input && input.value !== state.resetQuery) {
+      input.value = state.resetQuery;
+    }
+    renderResetList();
+    renderResetPanel();
+  }
+
   function renderAll() {
     renderStudentHome();
     renderStudentPay();
+    renderPayWhoRow();
+    renderProductSheet();
+    renderOrderSheet();
     renderStudentCode();
+    renderStudentFind();
+    renderWhoSheet();
     renderCodeTabBadge();
     renderOwnerHeader();
     renderOwnerQueue();
     renderOwnerVerify();
+    renderOwnerReset();
     renderOwnerCash();
     renderOwnerManage();
     renderOwnerRecon();
@@ -1908,14 +2409,6 @@
      13 · 事件绑定
      ========================================================================== */
   document.addEventListener('click', function (e) {
-    /* 0. 首页品类筛选（默认只勾一部分品类） */
-    var catBtn = e.target.closest('[data-cat-op]');
-    if (catBtn) {
-      e.stopPropagation();
-      toggleCat(catBtn.dataset.catOp);
-      return;
-    }
-
     /* 1. 学生首页购物车加减 */
     var cartBtn = e.target.closest('[data-cart-op]');
     if (cartBtn) {
@@ -1931,6 +2424,14 @@
         else state.cart[id] = cur - 1;
       }
       renderStudentHome();
+      return;
+    }
+
+    /* 1.5 首页商品卡：点卡片本身（不是加减号）打开详情抽屉 */
+    var cardHit = e.target.closest('[data-card-scope="data-cart-op"]');
+    if (cardHit && !e.target.closest('.stepper')) {
+      state.cartExpanded = false;
+      openProductSheet(cardHit.dataset.itemId);
       return;
     }
 
@@ -2129,23 +2630,6 @@
       return;
     }
 
-    /* 15. 商品管理：首页默认品类（改完就把学生端勾选重置成新默认） */
-    var defCatBtn = e.target.closest('[data-default-cat]');
-    if (defCatBtn) {
-      var dcId = defCatBtn.dataset.defaultCat;
-      var nextDef = (store.catDefaults || []).slice();
-      var dcAt = nextDef.indexOf(dcId);
-      if (dcAt >= 0) nextDef.splice(dcAt, 1); else nextDef.push(dcId);
-      store.catDefaults = normalizeCatIds(nextDef);
-      store.catFilter = store.catDefaults.slice();
-      saveStore();
-      renderAll();
-      toast('首页默认品类：' + (store.catDefaults.length
-        ? store.catDefaults.map(catLabel).join(' / ')
-        : '一个都不勾'));
-      return;
-    }
-
     /* 15.2 商品管理：快捷设标签 & 盲盒置顶开关 */
     var setTagBtn = e.target.closest('[data-set-tag]');
     if (setTagBtn) {
@@ -2271,6 +2755,16 @@
       setScreen('home');
       return;
     }
+
+    /* 下单必须先有身份：名字 + 4 位密码。没填就先开抽屉，填完自动接着付。 */
+    if (!state.auth) {
+      openWhoSheet('pay');
+      state.whoMsg = '先填名字和 4 位密码，取餐码和订单都挂在这上面';
+      state.whoPayNext = true;
+      renderWhoSheet();
+      return;
+    }
+
     var seq = store.orderSeq++;
     var newCode = generateUniquePickupCode();
     recordSoldItems(summary.items);
@@ -2292,6 +2786,7 @@
       time: nowTimeStr(),
       total: summary.totalPrice,
       items: summary.items,
+      personName: state.auth,
       slip: rollOrderSlip(seq)
     };
 
@@ -2724,7 +3219,9 @@
 
   /* ---------- 核验页：直接用系统键盘输入任意字母/数字 ---------- */
   document.getElementById('verifyDirectInput').addEventListener('input', function (e) {
-    var v = String(e.target.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4);
+    var v = String(e.target.value || '').slice(0, 12);
+    /* 1–4 位字母数字按取餐码走大写；更长的或中文按名字原样保留 */
+    if (/^[0-9A-Za-z]{0,4}$/.test(v)) v = v.toUpperCase();
     e.target.value = v;
     state.verifyInput = v;
     state.justVerifiedId = null;
@@ -2962,6 +3459,286 @@
     }).join('');
     newProdCatSel.value = 'staple';
   }
+
+  /* ==========================================================================
+     15.5 · 身份事件：称呼抽屉 / 我的订单 / 密码重置 / 队列搜索
+     ========================================================================== */
+  var AUTH_KEY = 'xiaotan_proto_auth';
+
+  function persistAuth() {
+    try {
+      if (state.auth) localStorage.setItem(AUTH_KEY, state.auth);
+      else localStorage.removeItem(AUTH_KEY);
+    } catch (e) {}
+  }
+
+  document.getElementById('payWhoRow').addEventListener('click', function () {
+    openWhoSheet(state.auth ? 'edit' : 'pay');
+  });
+
+  document.getElementById('odClose').addEventListener('click', closeOrderSheet);
+  document.getElementById('odBackdrop').addEventListener('click', closeOrderSheet);
+
+  document.getElementById('findList').addEventListener('click', function (e) {
+    var row = e.target.closest('[data-order-open]');
+    if (!row) return;
+    openOrderSheet(row.dataset.orderOpen);
+  });
+
+  document.getElementById('pdClose').addEventListener('click', closeProductSheet);
+  document.getElementById('pdDone').addEventListener('click', closeProductSheet);
+  document.getElementById('pdBackdrop').addEventListener('click', closeProductSheet);
+
+  document.getElementById('whoClose').addEventListener('click', closeWhoSheet);
+  document.getElementById('whoBackdrop').addEventListener('click', closeWhoSheet);
+
+  document.getElementById('whoNameDice').addEventListener('click', function () {
+    state.whoDraft.name = suggestName();
+    document.getElementById('whoNameInput').value = state.whoDraft.name;
+    state.whoMsg = '';
+    renderWhoSheet();
+  });
+
+  document.getElementById('whoPinShow').addEventListener('click', function () {
+    state.whoPinShown = !state.whoPinShown;
+    renderWhoSheet();
+  });
+
+  document.getElementById('whoNameInput').addEventListener('input', function (e) {
+    state.whoDraft.name = e.target.value;
+  });
+
+  document.getElementById('whoPinInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
+    e.target.value = v;
+    state.whoDraft.pin = v;
+  });
+
+  document.getElementById('whoNewPinInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
+    e.target.value = v;
+    state.whoNewPin = v;
+  });
+
+  document.getElementById('whoConfirm').addEventListener('click', function () {
+    var name = String(state.whoDraft.name || '').trim();
+    var pin = String(state.whoDraft.pin || '');
+    var isEdit = state.whoMode === 'edit';
+    var oldName = state.auth;
+
+    if (!name) { state.whoMsg = '先起个名字'; renderWhoSheet(); return; }
+    if (!/^\d{4}$/.test(pin)) { state.whoMsg = '密码要 4 位数字'; renderWhoSheet(); return; }
+
+    if (isEdit) {
+      var cur = findPerson(oldName);
+      if (!cur) {
+        state.whoMsg = '登录状态丢了，回「我的订单」重新登录';
+        renderWhoSheet();
+        return;
+      }
+      /* 当前密码要对上，才允许改名或改密码 */
+      if (cur.pin !== pin) {
+        state.whoMsg = '当前密码不对';
+        renderWhoSheet();
+        return;
+      }
+      var newPin = String(state.whoNewPin || '');
+      if (newPin && !/^\d{4}$/.test(newPin)) {
+        state.whoMsg = '新密码也要 4 位数字';
+        renderWhoSheet();
+        return;
+      }
+      if (name === oldName && !newPin) {
+        state.whoMsg = '名字和密码都没改';
+        renderWhoSheet();
+        return;
+      }
+      if (name !== oldName) {
+        if (findPerson(name)) {
+          state.whoMsg = '这个名字已经有人用了';
+          renderWhoSheet();
+          return;
+        }
+        /* 旧名字进停用表：不释放、也不可用；订单跟着人走，不挪单 */
+        store.retiredNames.push(oldName);
+        cur.name = name;
+        store.orders.forEach(function (o) {
+          if (o.personName === oldName) o.personName = name;
+        });
+      }
+      if (newPin) cur.pin = newPin;
+      saveStore();
+      state.auth = cur.name;
+      state.findDraft = { name: cur.name, pin: cur.pin };
+      persistAuth();
+      closeWhoSheet();
+      toast('已更新 · ' + cur.name);
+      renderAll();
+      return;
+    }
+
+    var res = submitIdentity(name, pin, { allowCreate: true });
+    if (!res.ok) {
+      state.whoMsg = res.msg;
+      renderWhoSheet();
+      return;
+    }
+    state.auth = res.person.name;
+    state.findDraft = { name: res.person.name, pin: pin };
+    persistAuth();
+    closeWhoSheet();
+    toast(res.created ? '记下了 · ' + res.person.name : '欢迎回来 · ' + res.person.name);
+    renderAll();
+
+    if (state.whoPayNext) {
+      state.whoPayNext = false;
+      document.getElementById('confirmPayBtn').click();
+    }
+  });
+
+  /* ---------- 我的订单 ---------- */
+  document.getElementById('findNameDice').addEventListener('click', function () {
+    state.findDraft.name = suggestName();
+    document.getElementById('findNameInput').value = state.findDraft.name;
+    state.findMsg = '';
+    renderStudentFind();
+  });
+
+  document.getElementById('findPinShow').addEventListener('click', function () {
+    state.findPinShown = !state.findPinShown;
+    renderStudentFind();
+  });
+
+  document.getElementById('findNameInput').addEventListener('input', function (e) {
+    state.findDraft.name = e.target.value;
+  });
+
+  document.getElementById('findPinInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
+    e.target.value = v;
+    state.findDraft.pin = v;
+  });
+
+  document.getElementById('findLoginBtn').addEventListener('click', function () {
+    var res = submitIdentity(state.findDraft.name, state.findDraft.pin, { allowCreate: false });
+    if (!res.ok) {
+      state.findMsg = res.msg;
+      renderStudentFind();
+      return;
+    }
+    state.auth = res.person.name;
+    state.findDraft = { name: res.person.name, pin: res.person.pin };
+    persistAuth();
+    toast('登录成功 · ' + res.person.name);
+    renderAll();
+  });
+
+  document.getElementById('findLogoutBtn').addEventListener('click', function () {
+    state.auth = null;
+    persistAuth();
+    state.findMsg = '';
+    renderAll();
+  });
+
+  document.getElementById('findEditBtn').addEventListener('click', function () {
+    openWhoSheet('edit');
+  });
+
+  /* ---------- 摊主端：队列搜索 ---------- */
+  document.getElementById('ownerQueueSearch').addEventListener('input', function (e) {
+    state.queueQuery = e.target.value;
+    renderOwnerQueue();
+  });
+
+  /* 演示账号：一键登录看真实形态（有单 / 无单各一个） */
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-demo-login]');
+    if (!chip) return;
+    var name = chip.dataset.demoLogin;
+    var person = findPerson(name);
+    if (!person) return;
+    state.auth = person.name;
+    state.findDraft = { name: person.name, pin: person.pin };
+    state.findMsg = '';
+    persistAuth();
+    toast('演示账号 · ' + person.name);
+    renderAll();
+  });
+
+  /* ---------- 摊主端：密码重置 ---------- */
+  document.getElementById('resetSearchInput').addEventListener('input', function (e) {
+    state.resetQuery = e.target.value;
+    renderResetList();
+  });
+
+  document.getElementById('resetClearBtn').addEventListener('click', function () {
+    state.resetQuery = '';
+    state.resetTarget = null;
+    state.resetNewPin = '';
+    state.resetMsg = '';
+    renderOwnerReset();
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'resetPinInput') {
+      var v = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
+      e.target.value = v;
+      state.resetNewPin = v;
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var pickBtn = e.target.closest('[data-reset-pick]');
+    if (pickBtn) {
+      state.resetTarget = pickBtn.dataset.resetPick;
+      state.resetNewPin = '';
+      state.resetMsg = '';
+      renderOwnerReset();
+      return;
+    }
+
+    var randBtn = e.target.closest('[data-reset-rand]');
+    if (randBtn) {
+      state.resetNewPin = String(Math.floor(1000 + Math.random() * 9000));
+      renderResetPanel();
+      return;
+    }
+
+    var saveBtn = e.target.closest('[data-reset-save]');
+    if (saveBtn) {
+      var target = findPerson(state.resetTarget);
+      if (!target) return;
+      var pin = String(state.resetNewPin || '');
+      if (!/^\d{4}$/.test(pin)) {
+        state.resetMsg = '要 4 位数字';
+        renderResetPanel();
+        return;
+      }
+      target.pin = pin;
+      saveStore();
+      state.resetMsg = '已设为 ' + pin + ' · 当面念给学生';
+      renderResetPanel();
+      toast('密码已重设 · ' + pin);
+      return;
+    }
+
+    var viewBtn = e.target.closest('[data-reset-view]');
+    if (viewBtn && state.resetTarget) {
+      state.auth = state.resetTarget;
+      persistAuth();
+      setScreen('find');
+      return;
+    }
+  });
+
+  /* 启动时恢复本机登录态（换浏览器就没了 —— 这正是要能重建的东西） */
+  try {
+    var savedAuth = localStorage.getItem(AUTH_KEY);
+    if (savedAuth && findPerson(savedAuth)) {
+      state.auth = savedAuth;
+      state.findDraft = { name: savedAuth, pin: '' };
+    }
+  } catch (e) {}
 
   root.dataset.skin = state.skin;
   syncFx();

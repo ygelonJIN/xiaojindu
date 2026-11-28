@@ -13,7 +13,7 @@ clip-check —— 检查"元素被祖先 overflow 容器裁掉"的问题。
 
 用法：
     python3 prototype/checks/clip-check.py                        # blue 主题 + 首页
-    python3 prototype/checks/clip-check.py --all                  # 三主题 × 三屏 全跑
+    python3 prototype/checks/clip-check.py --all                  # 两主题 × 七屏 全跑
     python3 prototype/checks/clip-check.py --skin blue --screen pay
 
 退出码：发现问题返回 1，干净返回 0，跑不起来返回 2。
@@ -179,7 +179,7 @@ def main():
     ap.add_argument("--skin", default="blue")
     ap.add_argument("--screen", default="home")
     ap.add_argument("--demo", default="full")
-    ap.add_argument("--all", action="store_true", help="三主题 × 三屏 × 两档数据全跑")
+    ap.add_argument("--all", action="store_true", help="两套主题 × 七个屏 × 两档数据全跑")
     args = ap.parse_args()
 
     chrome = find_chrome()
@@ -189,7 +189,8 @@ def main():
 
     if args.all:
         cases = [(s, sc, d) for s in ("default", "blue")
-                 for sc in ("home", "pay", "code") for d in ("small", "full")]
+                 for sc in ("home", "pay", "code", "find", "queue", "verify", "reset")
+                 for d in ("small", "full")]
     else:
         cases = [(args.skin, args.screen, args.demo)]
 

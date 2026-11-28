@@ -133,8 +133,13 @@
      远超一张矮卡片的高度，浏览器会整体等比压缩，四个角被压成
      极扁的弯钩（实测 68×4px），再配上 0 0 0 3px 的白描边，
      视觉上就是"四个角各挂一个白框"。 */
-  --radius-hand-1: 22px 18px 24px 20px / 20px 24px 18px 22px;
-  --radius-hand-2: 18px 24px 20px 22px / 24px 20px 22px 18px;
+  /* 小控件（≤44px 高）：垂直半径必须把两侧之和压在元素高度以内，
+     否则浏览器会整体等比压缩，四个角被压成一样——看起来就是普通圆角，
+     "手绘感"全没了（pay-eta-row 35px 高、实测 18px 24px 就是这么退化的）。
+     所以这里故意做得四角不等：左上大、右上近乎方、右下大、左下中等。 */
+  --radius-hand-1: 20px 6px 18px 8px / 8px 14px 6px 12px;
+  /* 中等块（44–140px）：允许更大的垂直半径，四角差拉开 */
+  --radius-hand-2: 34px 8px 30px 12px / 12px 30px 8px 34px;
   --radius-drawn-1: 255px 15px 225px 15px / 15px 225px 15px 255px;
   --radius-drawn-2: 125px 10px 20px 185px / 25px 205px 205px 25px;
   --radius-drawn-3: 15px 255px 15px 225px / 225px 15px 255px 15px;

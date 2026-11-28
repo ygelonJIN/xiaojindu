@@ -98,8 +98,6 @@ window.addEventListener('load', function () {
             <h2>今日卖点 <em id="menuCountNote">8 样</em></h2>
           </div>
 
-          <!-- 品类筛选：默认只勾一部分（主食/小吃/饮品），甜品与盲盒默认不勾 -->
-          <div class="cat-bar" id="catBar" role="group" aria-label="按品类筛选"></div>
         </div>
 
         <div class="feed-viewport">
@@ -124,6 +122,12 @@ window.addEventListener('load', function () {
           <button class="pay-eta-row surface surface--flat" id="payEtaRow" type="button">
             <span class="pay-eta-label">取餐时间</span>
             <b id="payEtaValue">立即取餐</b>
+            <span class="pay-eta-caret" aria-hidden="true">›</span>
+          </button>
+
+          <button class="pay-eta-row surface surface--flat" id="payWhoRow" type="button">
+            <span class="pay-eta-label">称呼</span>
+            <b id="payWhoValue">未填写</b>
             <span class="pay-eta-caret" aria-hidden="true">›</span>
           </button>
 
@@ -268,6 +272,74 @@ window.addEventListener('load', function () {
         </div>
       </section>
 
+      <!-- [Screen 5] 我的订单：名字 + 4 位密码 → 全部历史（含取餐码） -->
+      <section class="sc" data-sc="find">
+        <div class="page-top">
+          <h1 class="shop">我的订单</h1>
+          <div class="shop-sub">
+            <span id="findSubNote">名字 + 4 位密码 · 换了手机也能查回取餐码</span>
+          </div>
+        </div>
+
+        <div class="scroll-fade find-body">
+          <div class="find-card surface surface--flat" id="findLoginBox">
+            <div class="who-field">
+              <label for="findNameInput">我的名字</label>
+              <div class="who-inline">
+                <input class="text-input" id="findNameInput" type="text"
+                       placeholder="摊子上的称呼" autocomplete="off">
+                <button class="mini-btn" id="findNameDice" type="button">换一个</button>
+              </div>
+            </div>
+            <div class="who-field">
+              <label for="findPinInput">4 位数字密码</label>
+              <div class="who-inline">
+                <input class="text-input pin-input" id="findPinInput" type="password"
+                       inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+                <button class="mini-btn" id="findPinShow" type="button">显示</button>
+              </div>
+            </div>
+            <div class="who-msg" id="findMsg"></div>
+            <button class="cta" id="findLoginBtn" type="button" style="margin:0">登录查单</button>
+            <div class="who-hint">忘记密码？到摊位找摊主，当场给你重设一个新的。</div>
+          </div>
+
+          <!-- 未登录：先说清登录后能看到什么，再给两个演示账号直接进 -->
+          <div class="find-intro surface surface--flat" id="findIntro">
+            <div class="find-intro-head">
+              <b>登录后，这里会有你的每一单</b>
+              <span>名字 + 4 位密码就是你的账号</span>
+            </div>
+            <ul class="find-intro-list">
+              <li><i>1</i>取餐码忘了，回来就能查到</li>
+              <li><i>2</i>点了什么、花了多少，一条不落</li>
+              <li><i>3</i>换手机、清缓存都不影响</li>
+            </ul>
+            <div class="find-demo">
+              <span class="find-demo-label">想先看看长什么样？点一个演示账号</span>
+              <div class="find-demo-chips" id="findDemoChips"></div>
+            </div>
+          </div>
+
+
+          <!-- 已登录 -->
+          <div class="find-profile surface surface--flat" id="findProfileBar" hidden>
+            <div class="find-profile-main">
+              <div class="find-profile-name" id="findProfileName">麻辣小土豆</div>
+              <div class="who-hint" id="findProfileMeta">共 0 单</div>
+            </div>
+            <div class="find-profile-acts">
+              <button class="mini-btn" id="findEditBtn" type="button">改名字 / 密码</button>
+              <button class="mini-btn" id="findLogoutBtn" type="button">退出</button>
+            </div>
+          </div>
+
+          <div class="find-stats" id="findStats" hidden></div>
+
+          <div class="find-list" id="findList"></div>
+        </div>
+      </section>
+
       <!-- [Screen 4] 玩法页：固定大标题 + 滚动渐隐 -->
       <section class="sc" data-sc="play">
         <div class="page-top">
@@ -312,6 +384,73 @@ window.addEventListener('load', function () {
         </div>
       </div>
 
+      <!-- 订单详情抽屉：点我的订单里的一行打开，这里给完整明细（列表只给三行） -->
+      <div class="reserve-backdrop" id="odBackdrop"></div>
+      <div class="reserve-sheet is-tall surface surface--flat" id="odSheet" role="dialog" aria-label="订单详情">
+        <div class="reserve-head">
+          <span class="reserve-title" id="odTitle">订单详情</span>
+          <button class="reserve-close" id="odClose" type="button">关闭</button>
+        </div>
+        <div class="od-body" id="odBody"></div>
+      </div>
+
+      <!-- 商品详情抽屉：点商品卡（不是加号）打开，和购物车明细同一套「压暗 + 抽屉」 -->
+      <div class="reserve-backdrop" id="pdBackdrop"></div>
+      <div class="reserve-sheet is-tall surface surface--flat" id="pdSheet" role="dialog" aria-label="商品详情">
+        <div class="reserve-head">
+          <span class="reserve-title" id="pdTitle">商品详情</span>
+          <button class="reserve-close" id="pdClose" type="button">关闭</button>
+        </div>
+        <div class="pd-body" id="pdBody"></div>
+        <div class="reserve-foot">
+          <button class="cta" id="pdDone" type="button">完 成</button>
+        </div>
+      </div>
+
+      <!-- 我的名字 / 4 位密码抽屉：付款前填、登录后改，和取餐时间同一套抽屉语言 -->
+      <div class="reserve-backdrop" id="whoBackdrop"></div>
+      <div class="reserve-sheet is-tall surface surface--flat" id="whoSheet" role="dialog" aria-label="我的名字与密码">
+        <div class="reserve-head">
+          <span class="reserve-title" id="whoSheetTitle">我的名字</span>
+          <button class="reserve-close" id="whoClose" type="button">关闭</button>
+        </div>
+
+        <div class="who-body">
+          <div class="who-field">
+            <label for="whoNameInput">我的名字</label>
+            <div class="who-inline">
+              <input class="text-input" id="whoNameInput" type="text"
+                     placeholder="摊子上的称呼" autocomplete="off">
+              <button class="mini-btn" id="whoNameDice" type="button">换一个</button>
+            </div>
+          </div>
+
+          <div class="who-field">
+            <label for="whoPinInput">4 位数字密码</label>
+            <div class="who-inline">
+              <input class="text-input pin-input" id="whoPinInput" type="password"
+                     inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+              <button class="mini-btn" id="whoPinShow" type="button">显示</button>
+            </div>
+          </div>
+
+          <div class="who-field" id="whoNewPinField" hidden>
+            <label for="whoNewPinInput">新密码（留空则不改）</label>
+            <div class="who-inline">
+              <input class="text-input pin-input" id="whoNewPinInput" type="text"
+                     inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="who-msg" id="whoMsg"></div>
+          <div class="who-hint" id="whoHint">名字与密码都会记住，下次不用再填。</div>
+        </div>
+
+        <div class="reserve-foot">
+          <button class="cta" id="whoConfirm" type="button">确定</button>
+        </div>
+      </div>
+
       <!-- 点击购物车展开的已选明细抽屉 -->
       <div class="cart-backdrop" id="cartBackdrop"></div>
       <div class="cart-sheet" id="cartSheet" aria-label="已选商品明细">
@@ -345,7 +484,7 @@ window.addEventListener('load', function () {
         </div>
       </div>
 
-      <!-- 底部固定三 Tab -->
+      <!-- 底部固定四 Tab -->
       <nav class="tabbar" aria-label="底部导航">
         <button class="tab" type="button" aria-selected="true" data-tab="home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>
@@ -355,6 +494,10 @@ window.addEventListener('load', function () {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
           取餐码
           <span class="tab-dot" id="codeTabBadge" hidden>A2B7</span>
+        </button>
+        <button class="tab" type="button" aria-selected="false" data-tab="find">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M8.5 12.5h7M8.5 16h4"/></svg>
+          我的订单
         </button>
         <button class="tab" type="button" aria-selected="false" data-tab="play">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5L4.5 11 10 9z"/></svg>
@@ -380,6 +523,9 @@ window.addEventListener('load', function () {
         </button>
         <button class="owner-tab" type="button" data-owner-sc="verify" aria-selected="false">
           输码核验
+        </button>
+        <button class="owner-tab" type="button" data-owner-sc="reset" aria-selected="false">
+          密码重置
         </button>
         <button class="owner-tab" type="button" data-owner-sc="cash" aria-selected="false">
           现金记账
@@ -408,6 +554,8 @@ window.addEventListener('load', function () {
             <button class="pill" type="button" data-qfilter="pending_pay" aria-pressed="false">待付款</button>
             <button class="pill" type="button" data-qfilter="completed" aria-pressed="false">已完成</button>
           </div>
+          <input class="text-input q-search" id="ownerQueueSearch" type="text"
+                 placeholder="搜名字 / 取餐码" autocomplete="off">
           <span class="sec-note" id="queueSyncTime">按取餐时间排序 · 最新同步：刚刚</span>
         </div>
 
@@ -442,8 +590,8 @@ window.addEventListener('load', function () {
           <div class="verify-box">
             <div class="verify-box-head">
               <div>
-                <h3>输取餐码</h3>
-                <p>一码一取 · 字母用键盘输入</p>
+                <h3>输码 / 输名字</h3>
+                <p>一单一取 · 4 位码，或直接打名字</p>
               </div>
               <button class="mini-btn" id="clearVerifyInputBtn" type="button">清空</button>
             </div>
@@ -455,8 +603,8 @@ window.addEventListener('load', function () {
                 <span></span>
                 <span></span>
               </div>
-              <input class="verify-direct-input" id="verifyDirectInput" type="text" maxlength="4"
-                     placeholder="点这里用键盘输字母，如 LOVE / 0520"
+              <input class="verify-direct-input" id="verifyDirectInput" type="text" maxlength="12"
+                     placeholder="输码，或直接打名字（如 麻辣小土豆）"
                      autocomplete="off" autocapitalize="characters" spellcheck="false">
             </div>
 
@@ -478,6 +626,29 @@ window.addEventListener('load', function () {
 
           <div class="verdict-card" id="verdictCard"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- [Owner 3] 密码重置：找一个学生 → 直接给他设新的 4 位密码 -->
+    <section class="sc" data-sc="reset">
+      <div class="verify-layout">
+        <div class="verify-box reset-box">
+          <div class="verify-box-head">
+            <div>
+              <h3>找学生</h3>
+              <p>输名字或取餐码 · 从码也能找到人</p>
+            </div>
+            <button class="mini-btn" id="resetClearBtn" type="button">清空</button>
+          </div>
+
+          <input class="text-input" id="resetSearchInput" type="text"
+                 placeholder="名字 / 取餐码，如 麻辣小土豆 或 3742" autocomplete="off"
+                 style="text-align:center">
+
+          <div class="reset-list scroll-fade" id="resetCandidateList"></div>
+        </div>
+
+        <div class="verdict-card reset-panel" id="resetPanel"></div>
       </div>
     </section>
 
@@ -548,11 +719,6 @@ window.addEventListener('load', function () {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)">
             <h3>商品管理（拖动左侧把手排序）</h3>
             <span class="sec-note">首页与现金记账按此顺序展示</span>
-          </div>
-
-          <div class="cat-default-row">
-            <span class="sec-note">首页默认勾选的品类（默认不全选；学生进页面后可以自己改）</span>
-            <div class="filter-group" id="catDefaultPills"></div>
           </div>
 
           <div class="menu-manage-list scroll-fade" id="menuManageList"></div>

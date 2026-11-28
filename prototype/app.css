@@ -1466,23 +1466,36 @@ button { cursor: pointer; }
 
 .order-mini {
   margin: 0 var(--pad);
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-3);
   background: var(--sf-2);
   border-radius: var(--r-2);
-  /* 餐品详情是付款页唯一要看的内容 */
-  font-size: var(--fs-5);
-  line-height: 1.85;
+  display: grid;
+  gap: var(--sp-2);
   color: var(--tx-2);
+  /* 餐品详情是付款页唯一要看的内容，字号跟正文对齐，不靠放大凑存在感 */
+  font-size: var(--fs-4);
+  line-height: 1.4;
 }
+/* 每一行商品自己是一块小面：底色 + 描边 + 手绘圆角（蓝主题才看得出，默认主题是直角）。
+   商品名走正文字体，只有金额用等宽数字——之前整行都在 --fs-5 + line-height 1.85 里，
+   字号偏大、行距更松，看着像从别的地方贴来的。 */
 .order-mini-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--sf);
+  border: var(--surface-line);
+  line-height: 1.3;
+  font-size: var(--fs-4);
+  color: var(--tx);
 }
 .order-mini-row em {
   font-style: normal;
   font-family: var(--ff-n);
   font-variant-numeric: tabular-nums;
+  font-size: var(--fs-4);
   color: var(--tx);
 }
 .order-mini-tot {
@@ -1490,9 +1503,9 @@ button { cursor: pointer; }
   justify-content: space-between;
   align-items: baseline;
   gap: var(--sp-4);
-  margin-block-end: var(--sp-2);
-  padding-block-end: var(--sp-2);
-  border-block-end: 1px dashed var(--ln);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--sf);
+  border: var(--surface-line);
   color: var(--tx);
   font-weight: var(--fw-b);
 }
@@ -2165,7 +2178,7 @@ button { cursor: pointer; }
 .tabbar {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: var(--sp-3) var(--sp-2) var(--sp-6);
   background: var(--sf-glass);
   backdrop-filter: blur(10px);
@@ -2219,6 +2232,9 @@ button { cursor: pointer; }
   justify-content: space-between;
   gap: var(--sp-3) var(--sp-5);
   padding: var(--sp-5) var(--pad);
+  /* 蓝主题的 --sh-1 = 白环 3px + 落地影 blur 14px，水平外扩 0+0+7 = 7px。
+     顶栏是满宽元素，这 7px 会顶出 .tablet 的裁切边，所以左右各让 8px 给它落。 */
+  margin-inline: var(--sp-3);
   background: var(--sf);
   border-block-end: var(--ln-w) solid var(--ln);
   box-shadow: var(--sh-1);
@@ -2848,7 +2864,8 @@ button { cursor: pointer; }
   display: grid;
   align-content: start;
   gap: var(--sp-2);
-  padding-inline-end: var(--sp-1);
+  /* 卡片的 --sh-1 白环要 7px 才放得下，右边原来只留 4px，会硬切一刀 */
+  padding-inline: var(--sp-3);
 }
 .standby-order-btn {
   width: 100%;
@@ -3271,6 +3288,46 @@ body.is-dragging-item .drag-handle { cursor: grabbing; }
   min-width: 0;
   padding-inline: var(--sp-2);
 }
+
+/* 下拉框（商品管理里的品类、对账里的选择）：
+   浏览器默认给 <select> 画一层原生控件外壳，那条外壳就是"包裹"，
+   设多少背景色都盖不掉，只能 appearance: none 拿掉。
+   拿掉之后箭头也没了，所以用 conic-gradient 在右侧画一个小三角——
+   它是语义色变量画的，不写死色值，也不引入任何边框或底色。 */
+select.text-input,
+.cat-select,
+.mm-cat,
+.recon-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  background-image: conic-gradient(from 135deg at 50% 50%,
+                    var(--tx-3) 0deg 90deg, transparent 90deg);
+  background-size: 7px 7px;
+  background-position: right var(--sp-1) center;
+  background-repeat: no-repeat;
+  border: 0;
+  border-block-end: var(--ln-w) solid var(--ln);
+  border-radius: 0;
+  padding-inline: 0 var(--sp-5);
+  color: var(--tx);
+}
+select.text-input:hover,
+.cat-select:hover,
+.mm-cat:hover,
+.recon-select:hover {
+  border-block-end-color: var(--tx-3);
+  background-color: transparent;
+}
+select.text-input:focus,
+.cat-select:focus,
+.mm-cat:focus,
+.recon-select:focus {
+  outline: none;
+  border-block-end-style: solid;
+  border-block-end-color: var(--ac);
+  background-color: transparent;
+}
 .mm-cat {
   width: auto;
   min-width: 62px;
@@ -3622,6 +3679,81 @@ body.bare .tablet {
 [data-fx-card="sticker"] .pay-cta-bar,
 [data-fx-card="sticker"] .reserve-sheet {
   border-radius: var(--radius-drawn-3);
+}
+
+/* 上面那张清单只覆盖"卡片级"的面。胶囊、按钮、标签、键位、槽位、进度条
+   同样有底色 / 描边 / 阴影，也是"面"，但高度只有 22–64px：
+   套 --radius-drawn-* 会被等比压缩成极扁的弯钩，套"接近正方"的圆角又会
+   退回普通圆角。所以按真实尺寸分两档，用的是 tokens.css 里那两档
+   四角明显不等的 --radius-hand-*。 */
+
+/* 一档：矮控件（≤44px） */
+[data-fx-card="sticker"] .pill,
+[data-fx-card="sticker"] .mini-btn,
+[data-fx-card="sticker"] .cta,
+[data-fx-card="sticker"] .ghost,
+[data-fx-card="sticker"] .add-btn,
+[data-fx-card="sticker"] .mm-del,
+[data-fx-card="sticker"] .cart-go,
+[data-fx-card="sticker"] .step-btn,
+[data-fx-card="sticker"] .tab,
+[data-fx-card="sticker"] .tab-dot,
+[data-fx-card="sticker"] .owner-tab,
+[data-fx-card="sticker"] .queue-refresh-btn,
+[data-fx-card="sticker"] .cart-expand-chip,
+[data-fx-card="sticker"] .cart-count-badge,
+[data-fx-card="sticker"] .eta-strip-chip,
+[data-fx-card="sticker"] .soldout-pill,
+[data-fx-card="sticker"] .hint-pill,
+[data-fx-card="sticker"] .qstatus,
+[data-fx-card="sticker"] .qeta-pill,
+[data-fx-card="sticker"] .find-tag,
+[data-fx-card="sticker"] .rtag,
+[data-fx-card="sticker"] .soon-badge,
+[data-fx-card="sticker"] .claim-badge,
+[data-fx-card="sticker"] .claim-option-icon,
+[data-fx-card="sticker"] .code-origin-tag,
+[data-fx-card="sticker"] .verdict-eta-tag,
+[data-fx-card="sticker"] .verdict-stamp,
+[data-fx-card="sticker"] .verdict-status-bar,
+[data-fx-card="sticker"] .verdict-top .sec-note,
+[data-fx-card="sticker"] .verdict-meta-row .sec-note,
+[data-fx-card="sticker"] .owner-toolbar .sec-note,
+[data-fx-card="sticker"] .standby-eta,
+[data-fx-card="sticker"] .owner-stats-mini > div,
+[data-fx-card="sticker"] .reserve-trigger-dot,
+[data-fx-card="sticker"] .kp button,
+[data-fx-card="sticker"] .vin span,
+[data-fx-card="sticker"] .standby-slot,
+[data-fx-card="sticker"] .pay-eta-row,
+[data-fx-card="sticker"] .find-demo-chip,
+[data-fx-card="sticker"] .reset-row,
+[data-fx-card="sticker"] .order-mini-row,
+[data-fx-card="sticker"] .order-mini-tot {
+  border-radius: var(--radius-hand-1);
+}
+
+/* 二档：中等块（44–140px，含一张列表容器） */
+[data-fx-card="sticker"] .eta-picker-card,
+[data-fx-card="sticker"] .order-mini,
+[data-fx-card="sticker"] .qr,
+[data-fx-card="sticker"] .closed-banner,
+[data-fx-card="sticker"] .code-claim-card,
+[data-fx-card="sticker"] .claim-option,
+[data-fx-card="sticker"] .code-eta-banner,
+[data-fx-card="sticker"] .code-order-box,
+[data-fx-card="sticker"] .od-stamp,
+[data-fx-card="sticker"] .code-demo-switcher,
+[data-fx-card="sticker"] .pd-art,
+[data-fx-card="sticker"] .cash-draft-box,
+[data-fx-card="sticker"] .reserve-mode,
+[data-fx-card="sticker"] .standby-hero,
+[data-fx-card="sticker"] .drag-handle,
+[data-fx-card="sticker"] .mm-ghost,
+[data-fx-card="sticker"] .rank-bar-wrap,
+[data-fx-card="sticker"] .claim-bar-track,
+[data-fx-card="sticker"] .timer .track {
+  border-radius: var(--radius-hand-2);
 }
 
 [data-fx-code="rule"] .code-hero {
@@ -4049,10 +4181,625 @@ body.bare .tablet {
   border-radius: 0;
 }
 
+/* 占位符统一调浅：默认是 currentColor 的半透明，在深色字上显得像已填好的内容 */
+.text-input::placeholder,
+.verify-direct-input::placeholder,
+.claim-code-input::placeholder {
+  color: var(--tx-3);
+  opacity: .72;
+}
+
 /* 拖拽排序时的浮动副本只是"影子"，不是可改的东西，别带那条虚线 */
 .mm-ghost input,
 .mm-ghost .mm-name,
 .mm-ghost .mm-sub {
   background: transparent;
   border-block-end-color: transparent;
+}
+
+
+/* ==========================================================================
+   20 · 身份：我的订单 / 称呼抽屉 / 密码重置
+   ==========================================================================
+   新面一律走 .surface（见经验文档「一·五」）：这里只写布局与字号，
+   底色 / 描边 / 圆角 / 阴影 / 倾斜一个字都不写。
+   ========================================================================== */
+
+/* 带 display 的 .surface 子类会盖掉 UA 的 [hidden]，显式补回来 */
+.find-card[hidden],
+.find-profile[hidden],
+.find-intro[hidden],
+.find-stats[hidden],
+#whoNewPinField[hidden] { display: none; }
+
+/* ---------- 我的订单 ---------- */
+.find-body {
+  padding: var(--sp-4) var(--pad) var(--sp-8);
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+}
+
+.find-card {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-6);
+}
+
+.find-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+}
+.find-profile-main { min-width: 0; }
+.find-profile-name {
+  font-family: var(--ff-d);
+  font-size: var(--fs-5);
+  font-weight: var(--fw-b);
+  letter-spacing: var(--tr-d);
+  color: var(--tx);
+}
+.find-profile-acts {
+  margin-inline-start: auto;
+  display: flex;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+}
+
+.find-list { display: grid; gap: var(--sp-3); }
+
+.find-order {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-4) var(--sp-5);
+  text-align: start;
+  font: inherit;
+  color: var(--tx);
+}
+.find-order-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+/* 时间是这一行最先被看到的，给足字号 */
+.find-order-time {
+  font-family: var(--ff-n);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-x);
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tr-code);
+}
+.find-order-amount {
+  margin-inline-start: auto;
+  font-family: var(--ff-n);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+.find-order-items {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-4);
+  color: var(--tx-2);
+  line-height: 1.35;
+}
+.find-order-item.is-more { color: var(--tx-3); }
+.find-order-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-1);
+}
+.find-order-code {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  font-family: var(--ff-n);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-x);
+  letter-spacing: var(--tr-code);
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+}
+.find-order-code small {
+  font-family: var(--ff);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-r);
+  letter-spacing: 0;
+  color: var(--tx-3);
+}
+.find-order-code.is-none {
+  font-family: var(--ff);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-b);
+  letter-spacing: 0;
+  color: var(--tx-3);
+}
+.find-order-foot .find-tag { margin-inline-start: auto; }
+
+/* 已取的整行划掉：我的订单里要能一眼分出「这单已经拿过了」 */
+.find-order.is-done .find-order-time,
+.find-order.is-done .find-order-amount,
+.find-order.is-done .find-order-items,
+.find-order.is-done .find-order-code {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--tx-3);
+}
+.find-order.is-done { opacity: .82; }
+
+
+/* 状态小标签：和 .qstatus 同一套令牌写法 */
+.find-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--sp-3);
+  box-sizing: border-box;
+  font-size: var(--fs-1);
+  font-weight: var(--fw-b);
+  line-height: 1;
+  border-radius: var(--r-tag);
+  border: var(--ln-w) solid transparent;
+}
+.find-tag.is-live {
+  color: var(--ac-ink);
+  background: var(--ac);
+  border-color: var(--ac);
+}
+.find-tag.is-done {
+  color: var(--tx-3);
+  background: var(--sf-3);
+  border-color: var(--sf-3);
+}
+.find-tag.is-wait {
+  color: var(--dg);
+  background: var(--dg-soft);
+  border-color: var(--dg-soft);
+}
+
+.find-empty {
+  padding: var(--sp-10) var(--sp-6);
+  text-align: center;
+  font-size: var(--fs-3);
+  line-height: 1.7;
+  color: var(--tx-3);
+}
+
+/* ---------- 名字 / 密码字段（付款抽屉与我的订单共用） ---------- */
+.who-body {
+  display: grid;
+  gap: var(--sp-4);
+  overflow: visible;
+}
+.who-field { display: grid; gap: var(--sp-2); text-align: start; }
+.who-field > label {
+  font-size: var(--fs-6);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+  letter-spacing: var(--tr-d);
+}
+.who-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.who-inline .text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-4);
+}
+.who-hint {
+  font-size: var(--fs-2);
+  line-height: 1.6;
+  color: var(--tx-3);
+  text-align: start;
+}
+.who-msg {
+  min-height: 1.2em;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-b);
+  color: var(--dg);
+  text-align: start;
+}
+
+/* 4 位密码框与「我的名字」同一副皮：不居中、不放大字号（放大后占位符显得又黑又重）、
+   只保留等宽数字，避免打码点数量跳动带来的错觉。 */
+.pin-input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .16em;
+  text-align: start;
+}
+
+/* 抽屉长高：两个字段才装得下 */
+.reserve-sheet.is-tall.is-open { max-height: 74%; }
+
+/* 付款页「称呼」行：与取餐时间行同一副皮，只补一个空态色 */
+#payWhoValue[data-empty] { color: var(--tx-3); font-weight: var(--fw-r); }
+
+/* ---------- 摊主端：队列搜索 ---------- */
+.q-search {
+  flex: 1 1 auto;
+  max-width: 220px;
+}
+.qname { color: var(--tx-2); }
+
+/* ---------- 摊主端：密码重置 ---------- */
+.reset-box { text-align: start; }
+.reset-list {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.reset-row {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
+  text-align: start;
+  font: inherit;
+  color: var(--tx);
+  background: transparent;
+  border: var(--ln-w) solid transparent;
+  border-radius: var(--r-2);
+  transition: background var(--d-1) var(--e-1);
+}
+.reset-row b { font-size: var(--fs-4); font-weight: var(--fw-b); }
+.reset-row small { font-size: var(--fs-1); color: var(--tx-3); }
+.reset-row:hover,
+.reset-row.is-on {
+  background: var(--ac-soft);
+  border-color: var(--ac-soft);
+}
+
+.reset-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  text-align: start;
+}
+.reset-empty {
+  margin: auto;
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: center;
+  text-align: center;
+  color: var(--tx-3);
+}
+.reset-empty b { font-size: var(--fs-5); color: var(--tx-2); }
+.reset-head {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: center;
+  text-align: center;
+  padding-block-end: var(--sp-2);
+}
+.reset-name {
+  font-family: var(--ff-d);
+  font-size: var(--fs-7);
+  font-weight: var(--fw-b);
+  letter-spacing: var(--tr-d);
+  color: var(--tx);
+}
+.reset-head .who-hint { text-align: center; }
+.reset-view-btn {
+  margin: 0;
+  width: auto;
+  padding-inline: var(--sp-6);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-r);
+  color: var(--tx-3);
+  align-self: center;
+}
+.reset-pin-block {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: center;
+  text-align: center;
+  padding: var(--sp-6) 0;
+  margin-block: auto;
+}
+.reset-pin-block > label {
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+  font-weight: var(--fw-b);
+}
+.reset-pin-block .pin-input {
+  width: 52%;
+  max-width: 200px;
+  font-size: var(--fs-7);
+  text-align: center;
+  letter-spacing: .2em;
+}
+.reset-acts {
+  display: flex;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-2);
+}
+.reset-acts .cta { margin: 0; width: auto; padding-inline: var(--sp-8); }
+
+/* ---------- 核验卡：名字是摊主核对的第一眼，给它一整行 ---------- */
+.verdict-person {
+  font-family: var(--ff-d);
+  font-size: var(--fs-7);
+  font-weight: var(--fw-b);
+  letter-spacing: var(--tr-d);
+  line-height: 1.25;
+  color: var(--tx);
+  margin-block-start: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+.verdict-person.is-ok { color: var(--ok); }
+.verdict-meta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-block: var(--sp-2) var(--sp-1);
+}
+/* 时间胶囊在这一行里不再被挤到角上，读起来是「几点来取」而不是一枚小标签 */
+.verdict-meta-row .verdict-eta-tag {
+  font-size: var(--fs-4);
+  height: 28px;
+  padding-inline: var(--sp-4);
+}
+
+/* ---------- 我的订单：说明卡 + 统计 + 演示账号 ---------- */
+.find-intro {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.find-intro-head { display: grid; gap: 2px; }
+/* 这段是"登录后能看到什么"的说明，不是主角：不抢字号、不抢颜色 */
+.find-intro-head b {
+  font-family: var(--ff);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-b);
+  letter-spacing: 0;
+  color: var(--tx-2);
+}
+.find-intro-head span { font-size: var(--fs-1); color: var(--tx-3); }
+
+.find-intro-list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.find-intro-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-3);
+  color: var(--tx-2);
+}
+.find-intro-list i {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-family: var(--ff-n);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-b);
+  color: var(--ac-ink);
+  background: var(--ac);
+  border-radius: var(--r-tag);
+}
+
+.find-demo {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--ln-w) solid var(--ln);
+}
+.find-demo-label { font-size: var(--fs-1); color: var(--tx-3); }
+.find-demo-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.find-demo-chip {
+  display: grid;
+  gap: 1px;
+  padding: var(--sp-2) var(--sp-4);
+  text-align: start;
+  font: inherit;
+  color: var(--tx);
+}
+.find-demo-chip b { font-size: var(--fs-3); font-weight: var(--fw-b); }
+.find-demo-chip span { font-size: var(--fs-0); color: var(--tx-3); }
+
+.find-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+}
+.find-stat {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: var(--sp-3) var(--sp-2);
+  text-align: center;
+}
+.find-stat b {
+  font-family: var(--ff-n);
+  font-size: var(--fs-7);
+  font-weight: var(--fw-x);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx);
+  line-height: 1.1;
+}
+.find-stat span { font-size: var(--fs-1); color: var(--tx-3); }
+.find-stat.is-accent b { color: var(--ac); }
+
+/* ---------- 商品详情抽屉 ---------- */
+.pd-body {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+  text-align: center;
+  padding-block: var(--sp-3);
+  min-height: 0;
+  overflow: auto;
+}
+/* 缩略图位：现在是艺术字（后期换 <img>），展开后要明显大一圈 */
+.pd-art {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: calc(var(--r-2) * .6);
+  background: var(--ac-soft);
+  color: color-mix(in oklch, var(--ac) 68%, var(--tx));
+  font-family: var(--ff-d);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-x);
+  line-height: 1;
+}
+.pd-head { display: grid; gap: var(--sp-1); justify-items: center; }
+.pd-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-family: var(--ff-d);
+  font-size: var(--fs-7);
+  font-weight: var(--fw-b);
+  letter-spacing: var(--tr-d);
+  color: var(--tx);
+}
+.pd-sub { font-size: var(--fs-3); color: var(--tx-3); }
+.pd-buy {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding-block-start: var(--sp-2);
+}
+.pd-price { font-size: var(--fs-9); }
+.pd-stepper .step-btn { width: var(--sz-icon-lg); height: var(--sz-icon-lg); }
+.pd-stepper .step-qty { font-size: var(--fs-5); min-width: 22px; }
+
+/* ---------- 订单详情抽屉 ---------- */
+.od-body {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  text-align: center;
+  padding-block: var(--sp-2);
+}
+.od-code {
+  font-family: var(--ff-n);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-x);
+  letter-spacing: var(--tr-code);
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.od-code.is-none {
+  font-family: var(--ff);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-b);
+  letter-spacing: 0;
+  color: var(--tx-3);
+}
+.od-meta {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-5);
+  font-size: var(--fs-2);
+  color: var(--tx-3);
+}
+.od-meta b { font-family: var(--ff-n); color: var(--tx); }
+.od-list {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) 0;
+  border-block: var(--ln-w) dashed var(--ln);
+  text-align: start;
+  font-size: var(--fs-4);
+}
+.od-row { display: flex; justify-content: space-between; gap: var(--sp-4); }
+.od-row em {
+  font-style: normal;
+  font-family: var(--ff-n);
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+.od-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--fs-4);
+  color: var(--tx-2);
+}
+.od-total b {
+  font-family: var(--ff-n);
+  font-size: var(--fs-7);
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+.od-stamp {
+  justify-self: center;
+  padding: var(--sp-1) var(--sp-5);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-b);
+  letter-spacing: .12em;
+  color: var(--ok);
+  border: var(--sz-thin) solid var(--ok);
+  border-radius: var(--r-tag);
+  transform: rotate(-4deg);
+}
+
+/* ---------- 核验卡「已取过」态：跟核验成功同一套语言，但整张单是存根 ---------- */
+.verdict-card.is-spent {
+  background: color-mix(in oklab, var(--sf-3) 62%, var(--sf));
+}
+.verdict-kicker.is-spent {
+  color: var(--tx-3);
+}
+.verdict-person.is-spent {
+  color: var(--tx-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.verdict-code-row.is-spent { margin-block-start: var(--sp-2); }
+/* 码划掉但仍读得清：划线画在字上，颜色退一档不用灰到看不见 */
+.verdict-order-code.is-spent {
+  color: var(--tx-3);
+  text-shadow: none;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in oklch, var(--dg) 55%, transparent);
+}
+.verdict-items-list.is-spent {
+  border-block-color: color-mix(in oklch, var(--ln) 70%, transparent);
+}
+.verdict-items-list.is-spent .verdict-item-row,
+.verdict-items-list.is-spent .verdict-item-row em {
+  color: var(--tx-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+/* 印章与成功态同尺寸同位，只换成灰红，表示"结算过了" */
+.verdict-stamp.is-spent {
+  color: var(--dg);
+  background: transparent;
+  border-color: color-mix(in oklch, var(--dg) 52%, transparent);
+  margin-inline-start: auto;
+  animation: none;
+  rotate: var(--deco-stamp-rotate);
+  opacity: .9;
+}
+.verdict-status-bar.is-spent {
+  color: var(--dg);
+  background: color-mix(in oklab, var(--dg-soft) 55%, var(--sf));
+  border-color: color-mix(in oklch, var(--dg) 40%, transparent);
 }
