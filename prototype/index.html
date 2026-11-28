@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-skin="default"
       data-fx-awning="none" data-fx-title="bar" data-fx-card="none"
-      data-fx-code="rule" data-fx-badge="none" data-fx-divider="none"
+      data-fx-code="rule" data-fx-divider="none"
       data-fx-press="none" data-fx-bg="none">
 <head>
 <meta charset="UTF-8">
@@ -45,6 +45,12 @@ window.addEventListener('load', function () {
     <i>屏幕</i>
   </div>
 
+  <div class="tb-group" id="demoData">
+    <i>数据</i>
+    <button class="pill" type="button" data-demo="small" aria-pressed="false">3 样</button>
+    <button class="pill" type="button" data-demo="full" aria-pressed="true">20 种</button>
+  </div>
+
   <div class="spacer"></div>
 
   <div class="tb-group">
@@ -73,7 +79,13 @@ window.addEventListener('load', function () {
       <!-- [Screen 1] 首页：固定大标题头部 + 独立商品列表滑动 + 可展开浮动购物车 -->
       <section class="sc" data-sc="home" data-on>
         <div class="page-top">
-          <h1 class="shop" id="studentShopName">小金肚</h1>
+          <div class="page-top-row">
+            <h1 class="shop" id="studentShopName">小金肚</h1>
+            <button class="reserve-trigger surface surface--flat" id="reserveTrigger" type="button" aria-haspopup="dialog">
+              <span class="reserve-trigger-dot" aria-hidden="true"></span>
+              <span id="reserveTriggerText">立即取餐</span>
+            </button>
+          </div>
           <div class="shop-sub">
             <span class="badge" id="studentShopBadge">营业中</span>
             <span id="studentShopHours">校门口 · 16:30 – 19:00</span>
@@ -105,33 +117,31 @@ window.addEventListener('load', function () {
           </div>
         </div>
 
-        <div class="pay-body">
-          <div class="pay-head">
-            <div class="kicker">应付金额</div>
-            <div class="amount"><small>¥</small><span id="payAmountNum">0</span></div>
-          </div>
-
-          <!-- 预计来取时间（预点单）唯一设置入口 -->
-          <div class="eta-picker-card" id="payEtaPickerBox"></div>
-
-          <div class="order-mini" id="payOrderList"></div>
+        <div class="pay-body scroll-fade">
+          <!-- 取餐时间：一行摘要，点开的是首页同一个面板 -->
+          <button class="pay-eta-row surface surface--flat" id="payEtaRow" type="button">
+            <span class="pay-eta-label">取餐时间</span>
+            <b id="payEtaValue">立即取餐</b>
+            <span class="pay-eta-caret" aria-hidden="true">›</span>
+          </button>
 
           <div class="qr-wrap">
             <div class="qr" id="payQrBox" data-badge="收"></div>
             <div class="qr-cap" id="payQrTitle">扫码付款</div>
+            <div class="timer">
+              <span>15:00</span>
+              <span class="track"><span class="fill"></span></span>
+              <span>内有效</span>
+            </div>
           </div>
 
-          <div class="timer">
-            <span>15:00</span>
-            <span class="track"><span class="fill"></span></span>
-            <span>内有效</span>
+          <div class="pay-order-head">
+            <span>餐品详情</span>
           </div>
+          <div class="order-mini" id="payOrderList"></div>
+
         </div>
 
-        <!-- 付款按钮常驻底部，不随内容滚动 -->
-        <div class="pay-cta-bar">
-          <button class="cta" id="confirmPayBtn" type="button">我付好了 → 生成取餐码</button>
-        </div>
       </section>
 
       <!-- [Screen 3] 取餐码页：10 秒选择 / 20 秒自定义 + 鲜活大图凭证（永不划线） -->
@@ -229,19 +239,22 @@ window.addEventListener('load', function () {
                 <b id="heroCodeEtaText">17:30 来取</b>
               </div>
 
-              <!-- 订单内容：金额、商品、付款时间，显著化 -->
-              <div class="code-order-box">
-                <div class="code-order-top">
-                  <span class="code-order-amount"><small>¥</small><b id="heroOrderTotal">14</b></span>
-                  <span class="code-order-time" id="heroCodeMeta">16:39 付款 · 第 27 单</span>
-                </div>
-                <div class="code-items-box" id="heroCodeItems">烤肠 × 2 · 手抓饼 × 1</div>
-              </div>
+              <!-- 一句小提示，不包卡片：它只是提醒，不是一块内容 -->
+              <p class="code-save-tip">建议截图或记牢这 4 位码，到摊直接报码</p>
+
+              <!-- 餐品详情：直接用付款页那一套 .order-mini 类，布局与字体完全一致 -->
+              <div class="order-mini code-order-mini" id="heroCodeItems"></div>
 
               <div class="code-reminder-bar" id="heroCodeActions">
-                <span class="code-save-tip">建议截图或记牢这 4 位码，到摊直接报码</span>
                 <button class="mini-btn" id="copyCodeBtn" type="button">复制码</button>
               </div>
+            </div>
+
+            <!-- 卡外一行：合计 + 付款时间 + 第几单。主角是上面那 4 位码，
+                 这些是核对用的注脚，不该占卡内的层级。 -->
+            <!-- 卡外只留「几时付款 · 第几单」，合计已经进了上面的餐品详情 -->
+            <div class="code-foot-meta">
+              <span class="code-foot-time" id="heroCodeMeta">16:39 付款 · 第 27 单</span>
             </div>
 
             <!-- 原型演示辅助 -->
@@ -278,6 +291,28 @@ window.addEventListener('load', function () {
 
       <!-- 购物车三层：遮罩 / 明细抽屉 / 底部结算栏（挂在 .phone-body 下，遮罩才能盖满全屏） -->
 
+      <!-- 付款页底栏：和首页购物车同一层、同一套定位，只在付款页出现 -->
+      <div class="pay-cta-bar">
+        <div class="pay-cta-amount">
+          <small>¥</small><span id="payCtaAmount">0</span>
+        </div>
+        <button class="cta" id="confirmPayBtn" type="button">我付好了 → 生成取餐码</button>
+      </div>
+
+      <!-- 取餐时间面板：遮罩 + 抽屉，和购物车同一套开合语言 -->
+      <div class="reserve-backdrop" id="reserveBackdrop"></div>
+      <div class="reserve-sheet surface surface--flat" id="reserveSheet" role="dialog" aria-label="选择取餐时间">
+        <div class="reserve-head">
+          <span class="reserve-title">取餐时间</span>
+          <button class="reserve-close" id="reserveClose" type="button">关闭</button>
+        </div>
+        <div class="reserve-modes" id="reserveModes"></div>
+        <div class="reserve-expand" id="reserveExpand" hidden></div>
+        <div class="reserve-foot">
+          <button class="cta" id="reserveConfirm" type="button">确定</button>
+        </div>
+      </div>
+
       <!-- 点击购物车展开的已选明细抽屉 -->
       <div class="cart-backdrop" id="cartBackdrop"></div>
       <div class="cart-sheet" id="cartSheet" aria-label="已选商品明细">
@@ -291,13 +326,12 @@ window.addEventListener('load', function () {
       <!-- 底部浮动购物车栏（全屏视觉最显著锚点） -->
       <div class="cart-dock" id="cartDock" aria-live="polite">
         <div class="cart-info" id="cartToggleBtn" role="button" tabindex="0" aria-expanded="false">
-        <span class="cart-badge" id="cartTotalQty">0</span>
+        <span class="cart-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+          <span class="cart-count-badge" id="cartTotalQty">0</span>
+        </span>
         <span class="cart-sum">
-          <span class="cart-price-line">
-            <span class="cart-price"><small>¥</small><span id="cartTotalPrice">0</span></span>
-            <span class="cart-count-hint" id="cartCountHint">共 0 件</span>
-          </span>
-          <span class="cart-items-preview" id="cartPreviewText">未选购商品</span>
+          <span class="cart-price"><small>¥</small><span id="cartTotalPrice">0</span></span>
         </span>
         <span class="cart-expand-chip" id="cartExpandHint">
           <span class="chip-label">明细</span>

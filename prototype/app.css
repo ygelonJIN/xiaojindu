@@ -1,5 +1,5 @@
 /* ==========================================================================
-   小摊点单 · 组件与装饰位样式层 v4.4
+   小摊点单 · 组件与装饰位样式层 v4.5
    ==========================================================================
    设计铁律：
      1. 令牌是唯一真相：只用 var(--semantic) 与 var(--sp-*) / var(--fs-*) / var(--sz-*)。
@@ -256,7 +256,9 @@ button { cursor: pointer; }
   margin: 0;
   font-family: var(--ff-d);
   font-size: var(--fs-hero);
-  font-weight: var(--fw-x);
+  /* 用 --fw-hero 而不是 --fw-x：宋体只有 400/700，标题要的是"细"，而价格、
+     编号那些仍需要 700 撑住，两者不能共用一个字重令牌。 */
+  font-weight: var(--fw-hero);
   line-height: var(--lh-t);
   letter-spacing: var(--tr-d);
   color: var(--tx);
@@ -266,7 +268,7 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  margin-block-start: var(--sp-3);
+  margin-block-start: var(--sp-1);
   font-size: var(--fs-2);
   color: var(--tx-3);
 }
@@ -306,7 +308,8 @@ button { cursor: pointer; }
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-2);
-  font-weight: var(--fw-b);
+  /* 比正文重一档就够，写 --fw-b 在宋体/圆体上都发黑 */
+  font-weight: var(--fw-m);
   color: color-mix(in oklch, var(--ok) 65%, var(--tx));
 }
 .badge::before {
@@ -330,15 +333,24 @@ button { cursor: pointer; }
   50%      { opacity: .35; transform: scale(.8); }
 }
 
+/* 公告：标题→营业信息→公告→栏头，四行竖着排，但公告**不再是灰底卡片**。
+   原来那块 padding + 圆角 + 底色的公告，视觉重量等于一张商品卡，
+   等于在首屏上部硬塞了第二个"板块"，把四行信息切成三段。
+   现在它只是继标题和营业信息之后的第三行字：无底色、11.5px、最多两行。 */
 .notice {
-  margin-block-start: var(--sp-4);
-  padding: var(--sp-3) var(--sp-4);
+  margin-block-start: var(--sp-1);
+  padding: 0;
   font-size: var(--fs-2);
-  line-height: 1.5;
-  color: var(--tx-2);
-  background: var(--sf-2);
+  font-weight: var(--fw-r);
+  line-height: 1.45;
+  color: var(--tx-3);
+  background: transparent;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .notice b { color: var(--tx); font-weight: var(--fw-b); }
 
@@ -348,7 +360,7 @@ button { cursor: pointer; }
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3);
-  margin-block-start: var(--sp-5);
+  margin-block-start: var(--sp-3);
   padding-block-end: var(--sp-1);
 }
 .sec-head h2 {
@@ -357,17 +369,18 @@ button { cursor: pointer; }
   align-items: baseline;
   gap: var(--sp-2);
   font-family: var(--ff-d);
-  font-size: var(--fs-2);
+  font-size: var(--fs-5);
   font-weight: var(--fw-b);
-  letter-spacing: .16em;
+  letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--tx-2);
+  color: var(--tx);
 }
 .sec-head h2 em {
   font-family: var(--ff-n);
   font-style: normal;
-  font-size: var(--fs-2);
-  font-weight: var(--fw-b);
+  /* 与 h2 同字号，靠字重和颜色分层，而不是靠缩小 */
+  font-size: var(--fs-5);
+  font-weight: var(--fw-r);
   letter-spacing: 0;
   text-transform: none;
   color: var(--tx-3);
@@ -422,7 +435,7 @@ button { cursor: pointer; }
 }
 .rcard:hover {
   box-shadow: var(--sh-2);
-  background: color-mix(in oklch, var(--ac) 3%, var(--sf));
+  background: color-mix(in oklab, var(--ac) 3%, var(--sf));
 }
 
 /* 选中态：从边框入手 —— 边框本身换成强调色，再用 outline 内缩合成一条实心粗框。
@@ -430,23 +443,43 @@ button { cursor: pointer; }
    也不能用 box-shadow: inset 叠在 --sh-1 后面：默认主题 --sh-1 是 none，
    写进逗号列表会让整条 box-shadow 失效，内圈直接不画（选中态等于没做）。
    outline 带负 offset 向内画，跟随圆角、不参与阴影合成，任何主题都稳。
-   描边粗细 --sel-w、描边颜色 --sel-c、底浓度 --sel-mix 各主题自己定。
-   绝无左侧小竖条、绝不整卡反白。 */
+   描边粗细 --sel-w、描边颜色 --sel-c、底色浓度 --sel-mix 各主题自己定。
+   底色的混合空间必须是 oklab：--sf 是纯白（色相按 0° 参与插值），
+   in oklch 会走最短弧把 --ac-soft 的 250° 绕成 313.8°，蓝主题选中底就成了薰衣草紫（#FBF4FF）。
+   oklab 按直角坐标混，只降彩度不转色相，蓝底仍是蓝底（#EFF8FF）。
+   绝无左侧小竖条。三套主题的选中都是"染色"，只是染在哪：
+   默认与蓝染在实心卡底上，粉染在半透明玻璃上（--sel-fill 带 alpha）。
+   底色浓度由 --sel-mix 定；带 alpha 的主题可以不用它，直接写 --sel-fill。
+   判定"选中够不够明显"看的是**选中卡与未选中卡的 oklab 距离**，
+   不是看描边粗细——粉曾经把描边加到 2.5px 反白，仍然被嫌吵，浓度才是关键。 */
 .rcard.has-qty,
 .rcard.has-qty:hover {
-  background: color-mix(in oklch, var(--ac-soft) var(--sel-mix), var(--sf));
+  background: var(--sel-fill);
   border-color: var(--sel-c);
   outline: var(--sel-w) solid var(--sel-c);
   outline-offset: calc(-1 * var(--sel-w));
 }
+/* 选中态**不许**再声明 box-shadow。
+   蓝主题的卡片没有 border，它的"贴纸白描边 + 落地影"整套都在 --sh-1 里；
+   一旦这里写 `box-shadow: var(--sel-shadow)`，连 hover 的 --sh-2 一起被顶掉，
+   卡片就变成一块没有边的淡蓝块——看着像边框被裁掉了。
+   选中要加光晕就写进主题自己的 --sh-1/--sh-2，别在组件层覆盖。
+   （默认主题 --sh-1 是 none，当年没暴雷，所以这个坑很难自己冒出来。） */
+/* 选中态内部配色全部走 --sel-* 令牌：
+   淡底 + 彩字是默认写法；换主题只换令牌，机制不变。
+   缩略图底色用 --sel-art-bg 而不是 --sel-ink：玻璃主题的选中是"染色玻璃 + 细边"，
+   字不该变重，缩略图也不该变成实心色块——两者必须能分开配。 */
 .rcard.has-qty .rart {
-  background: var(--ac);
-  color: var(--ac-ink);
+  background: var(--sel-art-bg);
+  color: var(--sel-art-ink);
 }
 .rcard.has-qty .rname,
 .rcard.has-qty .price,
 .rcard.has-qty .step-qty {
-  color: var(--ac);
+  color: var(--sel-ink);
+}
+.rcard.has-qty:not(.is-mystery) .rsub {
+  color: var(--sel-ink-2);
 }
 
 /* 盲盒卡片：未选中是"安静的礼券"，选中才亮出全套票券语言。
@@ -455,7 +488,9 @@ button { cursor: pointer; }
    现在：
      未选中 → 细虚线 + 素净票面 + 一条淡封条，只是"长得像礼券"
      选中   → 实线粗框 + 内圈描边 + 票面加深 + 反白封条 + 左右打孔 + ? 徽章 + 抬起的阴影
-   颜色全部来自 --mys-* 四个令牌，三套主题各自成立。 */
+   颜色全部来自 --mys-* 四个令牌，三套主题各自成立。
+   这里与 --ln / --tx* 的混合**保持 oklch、不要改成 oklab**：结果色相仍在紫族（300°→282°），
+   改空间会悄悄动掉已经定稿的观感。需要改混合空间的只有"彩色 × 纯白 --sf"那一族（见上面选中态）。 */
 .rcard.is-mystery {
   grid-template-columns: var(--sz-thumb) minmax(0, 1fr) auto;
   padding: calc(var(--sp-6) + var(--sp-2)) var(--sp-4) var(--sp-4);
@@ -810,6 +845,10 @@ button { cursor: pointer; }
 .phone:not([data-screen="home"]) .cart-dock {
   display: none;
 }
+/* 付款底栏也挂在这一层，所以同样按"哪一屏"来显隐 */
+.phone:not([data-screen="pay"]) .pay-cta-bar {
+  display: none;
+}
 
 .cart-backdrop.is-open {
   opacity: 1;
@@ -826,8 +865,9 @@ button { cursor: pointer; }
   max-height: 56%;
   display: flex;
   flex-direction: column;
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--sf);
+  /* 左右不留白：行自己贴到卡片边缘，展开的明细才是"整宽"的 */
+  padding: var(--sp-4) 0;
+  background: var(--sf-float);
   color: var(--tx);
   border: var(--surface-line);
   border-radius: var(--r-2);
@@ -848,6 +888,7 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-inline: var(--sp-5);
   padding-block-end: var(--sp-3);
   border-block-end: var(--ln-w) solid var(--ln);
   font-size: var(--fs-2);
@@ -859,7 +900,8 @@ button { cursor: pointer; }
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding-block: var(--sp-2);
+  /* 左右留一道窄边给加号的重音阴影，否则 overflow 会把它硬切一条 */
+  padding: 0 var(--sp-2);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -870,7 +912,7 @@ button { cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding-block: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   border-block-end: 1px dashed var(--ln);
   font-size: var(--fs-3);
   font-weight: var(--fw-b);
@@ -935,7 +977,6 @@ button { cursor: pointer; }
   flex: 0 0 auto;
   height: 30px;
   padding: 0 var(--sp-4);
-  scroll-snap-align: center;
   font-family: var(--ff-n);
   font-size: var(--fs-3);
   font-weight: var(--fw-b);
@@ -983,19 +1024,8 @@ button { cursor: pointer; }
   gap: var(--sp-3);
 }
 
+/* 只写"出入场"这一件事；位置/尺寸/底色统一在 .cart-dock, .pay-cta-bar 那条里 */
 .cart-dock {
-  position: absolute;
-  inset-inline: var(--pad);
-  inset-block-end: calc(var(--sz-tabbar-h) + var(--sp-3));
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-  background: var(--sf-inv);
-  color: var(--tx-inv);
-  border-radius: var(--r-btn);
-  box-shadow: var(--sh-float);
   transform: translateY(140%);
   opacity: 0;
   pointer-events: none;
@@ -1014,40 +1044,56 @@ button { cursor: pointer; }
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-5);
   min-width: 0;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.cart-badge {
+/* 左侧是购物车图标，件数做成右上角的小角标——
+   原来的做法是把件数做成一个大圆点放在最左边，看起来像"数量"，
+   而购物车的语义是"我选了哪些东西"，图标比数字更像入口。 */
+.cart-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
-  padding-inline: var(--sp-1);
+  width: var(--sp-10);
+  height: var(--sp-10);
+  /* 负外边距让图标冲破栏体的上下内边距——图标要比这条栏"高一点"，
+     才像从里面探出来，而不是被栏框住的一个小方块。 */
+  margin-block: calc(-1 * var(--sp-3));
+  color: var(--tx-inv);
+}
+.cart-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.cart-count-badge {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
   border-radius: var(--r-full);
   background: var(--ac);
   color: var(--ac-ink);
   font-family: var(--ff-n);
-  font-size: var(--fs-3);
+  font-size: var(--fs-0);
   font-weight: var(--fw-x);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 .cart-sum {
   min-width: 0;
   display: grid;
   gap: 1px;
 }
-.cart-price-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  min-width: 0;
-}
 .cart-price {
   font-family: var(--ff-n);
-  font-size: var(--fs-6);
+  font-size: var(--fs-7);
   font-weight: var(--fw-x);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1058,21 +1104,7 @@ button { cursor: pointer; }
   opacity: .7;
   margin-inline-end: 1px;
 }
-.cart-count-hint {
-  font-size: var(--fs-0);
-  font-weight: var(--fw-b);
-  letter-spacing: .04em;
-  opacity: .6;
-  white-space: nowrap;
-}
-.cart-items-preview {
-  font-size: var(--fs-1);
-  line-height: 1.35;
-  opacity: .72;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 
 /* 明细胶囊：带箭头，展开时箭头翻转、文字变「收起」 */
 .cart-expand-chip {
@@ -1154,38 +1186,133 @@ button { cursor: pointer; }
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* 渐隐的上下留白由 .scroll-fade 的 mask 负责，这里只保证滚动容器本身可滚 */
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding-block-end: var(--sp-2);
+  /* 底部浮条 absolute 不占流；正文留出它的高度 + 一道缝 */
+  padding-block-end: calc(var(--sp-12) + var(--sp-3));
 }
 .pay-body::-webkit-scrollbar { display: none; }
+/* 付款页底部常驻条 = 首页底部购物车（.cart-dock）的同一套皮。
+   不新写视觉：深色反白底 --sf-inv、圆角 --r-btn、浮起影 --sh-float、
+   同样贴在上面 tab 栏上方 8px。这样"钱 + 动手"在两端是同一个东西，
+   而不是付款页一套、首页另一套。 */
+/* 付款页底部条与首页购物车是**同一条**，共用下面这份定义。
+   位置、高度、内边距、底色、圆角、阴影全部只写一次；
+   两者唯一的差别是购物车有出入场动画，付款页常驻。 */
+.cart-dock,
 .pay-cta-bar {
+  position: absolute;
+  inset-inline: var(--pad);
+  inset-block-end: calc(var(--sz-tabbar-h) + var(--sp-3));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  background: var(--sf-inv);
+  color: var(--tx-inv);
+  border-radius: var(--r-btn);
+  box-shadow: var(--sh-float);
+}
+.pay-cta-amount {
   flex: 0 0 auto;
-  padding: var(--sp-3) var(--pad) var(--sp-4);
-  background: var(--sf-glass);
-  border-block-start: var(--ln-w) solid var(--ln);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  font-family: var(--ff-n);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx-inv);
+}
+.pay-cta-amount small {
+  font-size: var(--fs-3);
+  font-weight: var(--fw-m);
+  opacity: .6;
+}
+.pay-cta-amount span {
+  font-size: var(--fs-7);
+  font-weight: var(--fw-x);
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+/* 复刻 .cart-go 的尺寸，不继承整页 .cta 的大号排版 */
+.pay-cta-bar .cta {
+  /* 0 1 auto：金额占多少就先让多少，按钮拿剩下的，绝不把自己撑出栏外 */
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-3);
+  width: auto;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-b);
+  border-radius: var(--r-btn);
+  box-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 取餐时间：一行摘要，点开的是首页同一个面板 */
+.pay-eta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0 var(--pad);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+  background: var(--sf-2);
+  border: var(--surface-line);
+  border-radius: var(--r-1);
+  text-align: start;
+}
+.pay-eta-row b {
+  margin-inline-start: auto;
+  font-family: var(--ff-n);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-b);
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+}
+.pay-eta-caret { color: var(--tx-3); }
+
+/* 和首页「今日卖点」同一个样式：同字号、同字距、同字重 */
+.pay-order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--sp-2) var(--pad) calc(-1 * var(--sp-1));
+  font-family: var(--ff-d);
+  font-size: var(--fs-5);
+  font-weight: var(--fw-b);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--tx);
+}
+.pay-order-head em {
+  font-style: normal;
+  font-family: var(--ff-n);
+  text-transform: none;
+  letter-spacing: 0;
 }
 .pay-cta-bar .cta {
   margin: 0;
   width: 100%;
 }
-.pay-head { padding: 0; text-align: center; }
-.sc[data-on] .pay-head .amount {
+/* 金额从页面顶部挪到了底部常驻条，入场弹一下的动画跟着搬过来 */
+.sc[data-on] .pay-cta-amount {
   animation: pay-pop var(--d-3) var(--e-pop) both;
 }
 @keyframes pay-pop {
   0%   { opacity: 0; transform: translateY(var(--sp-2)) scale(.92); }
   100% { opacity: 1; transform: none; }
 }
-.pay-head .kicker {
-  font-size: var(--fs-2);
-  letter-spacing: .16em;
-  color: var(--tx-3);
-}
-
 .amount {
   display: flex;
   align-items: baseline;
@@ -1203,12 +1330,13 @@ button { cursor: pointer; }
 .amount small { font-size: var(--fs-8); font-weight: var(--fw-m); opacity: .55; }
 
 .order-mini {
-  margin: var(--sp-2) var(--pad) 0;
+  margin: 0 var(--pad);
   padding: var(--sp-4) var(--sp-5);
   background: var(--sf-2);
   border-radius: var(--r-2);
-  font-size: var(--fs-3);
-  line-height: 1.8;
+  /* 餐品详情是付款页唯一要看的内容 */
+  font-size: var(--fs-5);
+  line-height: 1.85;
   color: var(--tx-2);
 }
 .order-mini-row {
@@ -1225,11 +1353,22 @@ button { cursor: pointer; }
 .order-mini-tot {
   display: flex;
   justify-content: space-between;
-  margin-block-start: var(--sp-2);
-  padding-block-start: var(--sp-2);
-  border-block-start: 1px dashed var(--ln);
+  align-items: baseline;
+  gap: var(--sp-4);
+  margin-block-end: var(--sp-2);
+  padding-block-end: var(--sp-2);
+  border-block-end: 1px dashed var(--ln);
   color: var(--tx);
   font-weight: var(--fw-b);
+}
+/* 合计里的件数与「合计」同样式，只靠字重差一档分开 */
+.order-mini-tot i {
+  font-style: normal;
+  font-family: var(--ff-n);
+  font-size: inherit;
+  font-weight: var(--fw-m);
+  color: var(--tx-2);
+  margin-inline-start: var(--sp-1);
 }
 
 .qr-wrap {
@@ -1585,8 +1724,10 @@ button { cursor: pointer; }
   min-width: 0;
   width: 100%;
   padding: var(--sp-4) var(--sp-3);
-  /* 输入框里的四位码跟取餐码本体同一套展示字体，比之前大一档 */
-  font-family: var(--ff-d);
+  /* 输入框用无衬线数字，不用 --ff-d：默认主题的标题字体已是宋体，
+     宋体数字不等宽，4 位码输入时字符会左右微移。展示用的 .code-digits
+     走的是 --ff-n，本来就没这个问题。 */
+  font-family: var(--ff-n);
   font-size: clamp(30px, 11vw, var(--fs-11));
   font-weight: var(--fw-x);
   letter-spacing: .18em;
@@ -1696,7 +1837,7 @@ button { cursor: pointer; }
 .code-eta-banner {
   margin-block-start: var(--sp-5);
   padding: var(--sp-3) var(--sp-4);
-  background: color-mix(in oklch, var(--ac-soft) 72%, var(--sf));
+  background: color-mix(in oklab, var(--ac-soft) 72%, var(--sf));
   border: var(--ln-w) solid color-mix(in oklch, var(--ac) 32%, var(--ln));
   border-radius: var(--r-1);
   display: flex;
@@ -1728,57 +1869,23 @@ button { cursor: pointer; }
   gap: var(--sp-2);
   text-align: start;
 }
-.code-order-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
+.code-order-mini {
+  /* 位置微调：卡内不留左右外边距，其余全部沿用付款页的 .order-mini */
+  margin: 0;
 }
-.code-order-amount {
-  font-family: var(--ff-n);
-  font-size: var(--fs-6);
-  font-weight: var(--fw-x);
-  color: var(--tx);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.code-order-amount small {
-  font-size: var(--fs-2);
-  font-weight: var(--fw-m);
-  opacity: .6;
-  margin-inline-end: 1px;
-}
-.code-order-time {
-  font-family: var(--ff-n);
-  font-size: var(--fs-2);
-  font-weight: var(--fw-b);
-  color: var(--tx-2);
-  font-variant-numeric: tabular-nums;
-}
-.code-items-box {
-  font-size: var(--fs-4);
-  font-weight: var(--fw-b);
-  line-height: 1.5;
-  color: var(--tx);
-}
-
 .code-reminder-bar {
   margin-block-start: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--sf-2);
-  border-radius: var(--r-1);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--sp-3);
-  text-align: start;
 }
 .code-save-tip {
+  margin: var(--sp-2) 0 0;
   font-size: var(--fs-1);
-  font-weight: var(--fw-m);
-  color: var(--tx-2);
+  font-weight: var(--fw-r);
+  color: var(--tx-3);
   line-height: 1.4;
+  text-align: center;
 }
 
 .code-label {
@@ -1840,6 +1947,44 @@ button { cursor: pointer; }
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+
+/* 卡外一行注脚：合计 ×N ¥金额 · 付款时间 · 第N单
+   写法和付款页「合计 ×33 ¥178」完全一致，不再单独摆一个裸金额。 */
+.code-foot-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding-inline: var(--pad);
+  font-size: var(--fs-2);
+  color: var(--tx-3);
+}
+.code-foot-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+}
+.code-foot-total i {
+  font-style: normal;
+  font-family: var(--ff-n);
+  font-size: inherit;
+  font-weight: var(--fw-m);
+  color: var(--tx-2);
+}
+.code-foot-total em {
+  font-style: normal;
+  font-family: var(--ff-n);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx);
+}
+.code-foot-time {
+  font-family: var(--ff-n);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
@@ -2398,7 +2543,7 @@ button { cursor: pointer; }
   background: var(--sf);
 }
 .verdict-card.verified-ok {
-  background: color-mix(in oklch, var(--ok-soft) 50%, var(--sf));
+  background: color-mix(in oklab, var(--ok-soft) 50%, var(--sf));
   border-color: color-mix(in oklch, var(--ok) 45%, var(--ln));
 }
 .verdict-card.bad {
@@ -2609,7 +2754,7 @@ button { cursor: pointer; }
               transform var(--d-1) var(--e-pop);
 }
 .standby-order-btn:hover {
-  background: color-mix(in oklch, var(--ac-soft) 55%, var(--sf));
+  background: color-mix(in oklab, var(--ac-soft) 55%, var(--sf));
   border-color: var(--ac);
 }
 .standby-order-btn:active { transform: scale(.995); }
@@ -3349,7 +3494,7 @@ body.bare .tablet {
 }
 
 /* ==========================================================================
-   17 · 8 维装饰位系统（[data-fx-*]）
+   17 · 7 维装饰位系统（[data-fx-*]）
    ========================================================================== */
 
 [data-fx-awning="stripe"] .awning-bar,
@@ -3379,8 +3524,47 @@ body.bare .tablet {
 [data-fx-card="sticker"] .verify-box,
 [data-fx-card="sticker"] .verdict-card,
 [data-fx-card="sticker"] .cash-panel,
-[data-fx-card="sticker"] .code-hero {
+[data-fx-card="sticker"] .code-hero,
+[data-fx-card="sticker"] .surface {
   border-radius: var(--radius-drawn-3);
+}
+/* 浮层与底栏也是"面"，同样要跟着主题的手绘形状走。
+   之前只有卡片在清单里，所以蓝主题下商品卡是手绘、购物车栏和抽屉还是规整圆角。 */
+[data-fx-card="sticker"] .cart-dock,
+[data-fx-card="sticker"] .cart-sheet,
+[data-fx-card="sticker"] .pay-cta-bar,
+[data-fx-card="sticker"] .reserve-sheet {
+  border-radius: var(--radius-drawn-3);
+}
+
+/* 玻璃拟态：卡片半透明 + 背景真模糊。
+   模糊半径走 --glass（主题里 0px 表示这套主题不用玻璃，粉是 12px）。
+   为什么要枚举而不是直接给所有卡片开 backdrop-filter：blur 每帧要重算背景，
+   列表里二三十张卡同时开着会掉帧；默认和蓝根本不想要玻璃，不该替它们付这个成本。
+   元素列表与 sticker 对齐——形状/材质语言必须覆盖全站同类表面，
+   只给商品卡开、管理行不开，一页里就会出现"能透背景的卡"和"不透的卡"两套。
+   saturate 只提一点：提太狠（>1.5）会把底下的柔光染得更艳，反而廉价。 */
+[data-fx-card="glass"] .rcard,
+[data-fx-card="glass"] .qrow,
+[data-fx-card="glass"] .menu-manage-row,
+[data-fx-card="glass"] .standby-order-btn,
+[data-fx-card="glass"] .kpi-card,
+[data-fx-card="glass"] .recon-box,
+[data-fx-card="glass"] .recon-header-bar,
+[data-fx-card="glass"] .manage-card,
+[data-fx-card="glass"] .verify-box,
+[data-fx-card="glass"] .verdict-card,
+[data-fx-card="glass"] .cash-panel,
+[data-fx-card="glass"] .code-hero,
+[data-fx-card="glass"] .eta-picker-card,
+[data-fx-card="glass"] .closed-banner,
+[data-fx-card="glass"] .pay-eta-row,
+[data-fx-card="glass"] .cart-sheet,
+[data-fx-card="glass"] .cart-dock,
+[data-fx-card="glass"] .pay-cta-bar,
+[data-fx-card="glass"] .surface {
+  -webkit-backdrop-filter: blur(var(--glass)) saturate(130%);
+  backdrop-filter: blur(var(--glass)) saturate(130%);
 }
 
 [data-fx-code="rule"] .code-hero {
@@ -3404,6 +3588,87 @@ body.bare .tablet {
   transition-timing-function: var(--ease-bounce-3);
 }
 
+/* 轻压：玻璃按下去是"收紧"，不是"弹开"。弹跳留给玩具感的主题。 */
+[data-fx-press="soft"] .step-btn:active,
+[data-fx-press="soft"] .cta:active {
+  transform: scale(.96);
+}
+
+/* ---- 背景纹理（--fx-bg）----
+   画在 .phone / .tablet 自己的背景层上，不用伪元素：
+   这两个壳已经 isolation:isolate + overflow:hidden，伪元素要额外管层叠；
+   直接叠 background-image 零层级风险。内容层里 .page-top / .scroll-fade
+   都没有底色，纹理会自然透到文字后面，不遮东西，也就不需要"不遮挡"补丁。
+   点色由 --ac 混透明得到，跟主题强调色自动走。 */
+[data-fx-bg="dots"] .phone,
+[data-fx-bg="dots"] .tablet {
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in oklab, var(--ac) 10%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 14px 14px;
+}
+
+[data-fx-bg="stripe"] .phone,
+[data-fx-bg="stripe"] .tablet {
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in oklab, var(--ac) 7%, transparent) 0 7px,
+    transparent 7px 18px
+  );
+}
+
+/* 柔光斑：玻璃拟态专用。半透明卡片必须有东西可透，纯色底上玻璃看不出来。
+   三团大半径柔光（两团强调色 + 一团 --ac-3 暖色），色相全部由主题令牌混出，
+   换主题自动跟着走，不写死颜色。
+   注意：这里是 background-image，不能写 background 简写——
+   简写会把 .phone 的 --bg 底色一起清掉（见经验文档「background 简写会重置一切」）。 */
+[data-fx-bg="aurora"] .phone,
+[data-fx-bg="aurora"] .tablet {
+  background-image:
+    radial-gradient(
+      70% 50% at 8% -4%,
+      color-mix(in oklab, var(--ac) 12%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      66% 54% at 96% 10%,
+      color-mix(in oklab, var(--ac-3) 14%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      58% 40% at 70% 50%,
+      color-mix(in oklab, var(--ac) 7%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      90% 56% at 40% 104%,
+      color-mix(in oklab, var(--ac) 11%, transparent) 0%,
+      transparent 72%
+    );
+}
+
+/* 胶片颗粒：玻璃拟态的高级感有一半来自这层噪点。
+   渐变铺在暖白上会有色阶断层（banding），一层 3.5% 的噪点就把它打散，
+   顺带让卡片看起来像"真的玻璃"而不是"半透明的纯色块"。
+   放在 .phone/.tablet 顶层（z-index 60，高于 cart-dock 的 20），
+   pointer-events: none 所以不挡点击；mix-blend-mode 交给 overlay，
+   亮处提亮暗处压暗，不会整体发灰。
+   SVG 用 stitchTiles='stitch' 才能无缝平铺，否则拼缝会连成网格。 */
+[data-fx-bg="aurora"] .phone::after,
+[data-fx-bg="aurora"] .tablet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: .025;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='180'%20height='180'%20filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
@@ -3413,7 +3678,240 @@ body.bare .tablet {
 }
 
 /* ==========================================================================
+   19 · 取餐时间（立即 / 预约）
+   ==========================================================================
+   入口只有一个：首页标题行右侧的 .reserve-trigger。付款页那行是同一个面板的
+   另一个开关，不是第二套 UI——两处打开的是同一份 state.eta*，改这里就都改。
+   开合语言与购物车抽屉完全一致：遮罩 + 抽屉 + transform/opacity 过渡，
+   所以"聚焦"的观感和点购物车是同一种，不引入新的交互词汇。
+   ========================================================================== */
+
+/* 形状交给 .surface / 装饰位，这里只管尺寸与排版。
+   以前这里自己写 border-radius: var(--r-full)，于是蓝主题下它是胶囊、
+   商品卡是手绘圆角——同一屏两套形状语言。 */
+.reserve-trigger {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  font-family: var(--ff);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-m);
+  letter-spacing: .02em;
+  color: var(--tx);
+  white-space: nowrap;
+  transition: background-color var(--d-1) var(--e-1),
+              border-color var(--d-1) var(--e-1);
+}
+.reserve-trigger:hover { background: var(--sf-3); }
+/* 它是首屏唯一的"前置动作"，要比旁边的信息重一档 */
+.reserve-trigger {
+  font-weight: var(--fw-b);
+  color: var(--ac);
+  border-color: var(--ac-ring);
+}
+
+/* 小圆点：预约到具体时刻时点亮强调色，等于"已设置"的角标 */
+.reserve-trigger-dot {
+  width: var(--sz-dot);
+  height: var(--sz-dot);
+  border-radius: var(--r-full);
+  background: var(--tx-3);
+  transition: background-color var(--d-1) var(--e-1);
+}
+/* 选好时间后，按钮直接用商品卡那套选中样式：--sel-fill 底 + --sel-w 内圈描边。
+   它本来就挂了 .surface，所以三套主题（直角 / 手绘 / 染色玻璃）自动对上。 */
+.reserve-trigger.is-scheduled .reserve-trigger-dot { background: var(--sel-ink); }
+.reserve-trigger.is-scheduled {
+  color: var(--sel-ink);
+  background: var(--sel-fill);
+  border-color: var(--sel-c);
+  outline: var(--sel-w) solid var(--sel-c);
+  outline-offset: calc(-1 * var(--sel-w));
+}
+
+.reserve-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  background: oklch(15% 0 0 / .32);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-2) var(--e-1);
+}
+.reserve-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+.reserve-sheet {
+  position: absolute;
+  inset-inline: var(--pad);
+  /* 收起时贴底、窄；展开后长高、上移，靠的只是 max-height 与 inset-block-end 两个过渡 */
+  inset-block-end: calc(var(--sz-tabbar-h) + var(--sp-3));
+  z-index: 23;
+  max-height: 34%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+  /* 浮层专用底色：比卡片实一档。玻璃主题的卡片是 42% 白，
+     抽屉要还是 42%，背后商品列表会透上来，面板里三列数字根本读不清。 */
+  background: var(--sf-float);
+  color: var(--tx);
+  border: var(--surface-line);
+  border-radius: var(--r-2);
+  box-shadow: var(--sh-3);
+  transform: translateY(18px) scale(.97);
+  opacity: 0;
+  pointer-events: none;
+  /* 裁住内部溢出：展开时内容再多也不会把「确定」顶出面板 */
+  overflow: hidden;
+  transition: transform var(--d-2) var(--e-pop),
+              opacity var(--d-2) var(--e-1),
+              max-height var(--d-2) var(--e-2);
+}
+.reserve-sheet.is-open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 选「预约取餐」时整块面板长高，时间选项才放得下 */
+.reserve-sheet.is-expanded { max-height: 78%; }
+
+.reserve-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.reserve-title {
+  font-family: var(--ff-d);
+  font-size: var(--fs-5);
+  font-weight: var(--fw-b);
+  letter-spacing: var(--tr-d);
+}
+.reserve-close {
+  padding: 0;
+  font-size: var(--fs-2);
+  color: var(--tx-3);
+  background: transparent;
+  border: 0;
+}
+.reserve-close:hover { color: var(--tx); }
+
+.reserve-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.reserve-mode {
+  padding: var(--sp-3);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-m);
+  color: var(--tx-2);
+  background: var(--sf-2);
+  border: var(--ln-w) solid transparent;
+  border-radius: var(--r-1);
+  transition: background-color var(--d-1) var(--e-1),
+              color var(--d-1) var(--e-1),
+              border-color var(--d-1) var(--e-1);
+}
+/* 和商品卡完全同一套选中语言：--sel-fill 底 + --sel-w 内圈描边；
+   玻璃主题下这里也会跟着变染色玻璃，不需要单独再配一次。 */
+.reserve-mode[aria-pressed="true"] {
+  color: var(--sel-ink);
+  background: var(--sel-fill);
+  border-color: var(--sel-c);
+  outline: var(--sel-w) solid var(--sel-c);
+  outline-offset: calc(-1 * var(--sel-w));
+}
+
+/* 展开区：三列竖排滚轮并排。不做标题、不做横滑——
+   要的是"左边日期 / 中间小时 / 右边分钟"一眼看全，手指直接上下拨。
+   每列固定 3 项高，上下用 mask 渐隐，暗示还能继续拨。 */
+.reserve-expand {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.reserve-wheels {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr .85fr;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+
+.reserve-wheel {
+  --wheel-item-h: 40px;
+  height: calc(var(--wheel-item-h) * 3);
+  /* 必须有定位上下文：否则子项的 offsetTop 是相对更外层算的，
+     JS 用 offsetTop 居中会整体偏移一格半，当前时间就被顶在列表下方。 */
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* 吸附：松手一定落在某一项的正中，不会停在两项之间 */
+  scroll-snap-type: y mandatory;
+  -webkit-mask-image: linear-gradient(to bottom,
+    transparent 0,
+    #000 26%,
+    #000 74%,
+    transparent 100%);
+  mask-image: linear-gradient(to bottom,
+    transparent 0,
+    #000 26%,
+    #000 74%,
+    transparent 100%);
+  /* 上下各留一项空位：不这么写，首项和末项永远滚不到中间，选不中 */
+  padding-block: var(--wheel-item-h);
+}
+.reserve-wheel::-webkit-scrollbar { display: none; }
+
+.reserve-wheel-item {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--wheel-item-h);
+  scroll-snap-align: center;
+  font-family: var(--ff-n);
+  font-size: var(--fs-4);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx-3);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  transition: color var(--d-1) var(--e-1),
+              font-size var(--d-1) var(--e-1);
+}
+.reserve-wheel-item[aria-selected="true"] {
+  color: var(--ac);
+  font-weight: var(--fw-b);
+  font-size: var(--fs-6);
+}
+
+.reserve-foot {
+  flex: 0 0 auto;
+  padding-block-start: var(--sp-2);
+  display: flex;
+}
+/* .cta 默认带 --pad 的左右外边距和 100%-2*pad 的宽度（那是给整页用的），
+   放进已经带内边距的面板里就会整体右移、还窄一圈——所以这里必须清掉。 */
+.reserve-foot .cta {
+  flex: 1 1 auto;
+  width: 100%;
+  margin: 0;
+}
+
+/* ==========================================================================
    18 · 全局卡片规范（唯一真源）
+   ==========================================================================
+   新增组件时只做一件事：给它加 class="surface"（容器面板再加 surface--flat）。
+   形状、材质、阴影、倾斜全部由这两条规则和装饰位继承，**不要**自己写
+   border-radius / box-shadow / background。
+   为什么要有 .surface 这个统一入口：以前"什么算一个面"靠一份手工选择器清单，
+   新加的面板（预约面板、付款页取餐时间行）不在清单里，于是蓝主题的手绘圆角、
+   粉主题的玻璃模糊全都落不到它们身上——表现就是"越加越不统一"。
    ==========================================================================
    任何一个"表面"只有两种层级，改卡片外观只改这一处，所有主题自动跟上：
 
@@ -3429,7 +3927,8 @@ body.bare .tablet {
 .qrow,
 .menu-manage-row,
 .standby-order-btn,
-.kpi-card {
+.kpi-card,
+.surface {
   background: var(--sf);
   border: var(--surface-line);
   border-radius: var(--r-2);
@@ -3445,7 +3944,8 @@ body.bare .tablet {
 .verdict-card,
 .queue-refresh-btn,
 .code-hero,
-.eta-picker-card {
+.eta-picker-card,
+.surface--flat {
   background: var(--sf);
   border: var(--surface-line);
   border-radius: var(--r-2);
@@ -3458,15 +3958,15 @@ body.bare .tablet {
    否则同样是 0,2,0 的优先级、又在这条之后，会把 1px 虚线覆盖回 2px。 */
 .rcard.has-qty,
 .rcard.has-qty:hover {
-  background: color-mix(in oklch, var(--ac-soft) var(--sel-mix), var(--sf));
+  background: var(--sel-fill);
 }
 .rcard.is-out,
 .qrow.is-done {
   background: var(--sf-2);
 }
 .verdict-card.verified-ok {
-  background: color-mix(in oklch, var(--ok-soft) 50%, var(--sf));
+  background: color-mix(in oklab, var(--ok-soft) 50%, var(--sf));
 }
 .standby-order-btn:hover {
-  background: color-mix(in oklch, var(--ac-soft) 55%, var(--sf));
+  background: color-mix(in oklab, var(--ac-soft) 55%, var(--sf));
 }

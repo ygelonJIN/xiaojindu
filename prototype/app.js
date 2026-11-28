@@ -24,14 +24,10 @@
   ];
 
   var TABLET_SCREENS = { queue: 1, verify: 1, cash: 1, manage: 1, recon: 1 };
-  var FX_KEYS = ['awning', 'title', 'card', 'code', 'badge', 'divider', 'press', 'bg'];
+  var FX_KEYS = ['awning', 'title', 'card', 'code', 'divider', 'press', 'bg'];
   var STORAGE_KEY = 'xiaotan_proto_v47_state';
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
   var CUSTOM_SECONDS = 20;  /* 点了自定义之后，输入并锁定的窗口 */
-
-  var ETA_PRESETS = [
-    { id: 'now', label: '立即到摊' }
-  ];
 
   /* ==========================================================================
      2 · 初始演示数据（店名暂定：小金肚）
@@ -42,7 +38,7 @@
       shopHours: '校门口 · 16:30 – 19:00',
       shopOpen: true,
       notice: '今日有冰粉，卖完收摊。支持自选取餐时间与自定义 4 位取餐码。',
-      orderSeq: 28,
+      orderSeq: 29,
       _v47: true,
       menu: [
         { id: 'manghe',    art: '盒', name: '今日小金肚盲盒', sub: '随机 2 样热卖', price: 9, tag: '盲盒', soldOut: false, isMystery: true,  daySold: 19 },
@@ -52,7 +48,19 @@
         { id: 'tudou',     art: '豆', name: '狼牙土豆',       sub: '糖醋麻辣 · 大份 8 小份 6',        price: 6, tag: '',     soldOut: false, isMystery: false, daySold: 15 },
         { id: 'roujiamo',  art: '馍', name: '肉夹馍',         sub: '老潼关酥饼 · 肥瘦自选',          price: 10, tag: '上新', soldOut: false, isMystery: false, daySold: 14 },
         { id: 'suanmei',   art: '汤', name: '酸梅汤',         sub: '桂花冰镇 · 500ml',                price: 5, tag: '',     soldOut: false, isMystery: false, daySold: 12 },
-        { id: 'bingfen',   art: '冰', name: '红糖冰粉',       sub: '手搓冰粉 · 山楂糍粑',            price: 6, tag: '上新', soldOut: true,  isMystery: false, daySold: 20 }
+        { id: 'bingfen',   art: '冰', name: '红糖冰粉',       sub: '手搓冰粉 · 山楂糍粑',            price: 6, tag: '上新', soldOut: true,  isMystery: false, daySold: 20 },
+        { id: 'jidanbing', art: '蛋', name: '鸡蛋灌饼',       sub: '现摊 · 加生菜加甜辣',            price: 7, tag: '',     soldOut: false, isMystery: false, daySold: 11 },
+        { id: 'kaolengmian', art: '冷', name: '烤冷面',       sub: '酸甜 / 咸香 · 加蛋加肠',         price: 8, tag: '招牌', soldOut: false, isMystery: false, daySold: 22 },
+        { id: 'guilin',    art: '粉', name: '桂林米粉',       sub: '卤水干捞 · 加酸豆角',            price: 9, tag: '',     soldOut: false, isMystery: false, daySold: 9 },
+        { id: 'doujiang',  art: '浆', name: '现磨豆浆',       sub: '无糖 / 微糖 · 350ml',            price: 2, tag: '',     soldOut: false, isMystery: false, daySold: 31 },
+        { id: 'chuntian',  art: '卷', name: '炸春卷',         sub: '三只一份 · 现炸',                price: 4, tag: '',     soldOut: false, isMystery: false, daySold: 7 },
+        { id: 'tanghulu',  art: '糖', name: '冰糖葫芦',       sub: '山楂五颗 · 挂糖壳',              price: 5, tag: '上新', soldOut: false, isMystery: false, daySold: 6 },
+        { id: 'jianbing',  art: '煎', name: '煎饼果子',       sub: '绿豆面 · 加薄脆加肠',            price: 9, tag: '招牌', soldOut: false, isMystery: false, daySold: 17 },
+        { id: 'youtiao',   art: '条', name: '现炸油条',       sub: '两根一份 · 趁热',                price: 3, tag: '',     soldOut: false, isMystery: false, daySold: 12 },
+        { id: 'chaomian',  art: '面', name: '铁板炒面',       sub: '加蛋加肠 · 微辣可调',            price: 10, tag: '',     soldOut: false, isMystery: false, daySold: 8 },
+        { id: 'xiangchang',art: '香', name: '台湾香肠',       sub: '切花刀 · 现烤',                  price: 5, tag: '',     soldOut: false, isMystery: false, daySold: 13 },
+        { id: 'naicha',    art: '茶', name: '珍珠奶茶',       sub: '中杯 · 三分糖',                  price: 7, tag: '上新', soldOut: false, isMystery: false, daySold: 25 },
+        { id: 'shuiguo',   art: '果', name: '水果拼盒',       sub: '当季三样 · 冰镇',                price: 8, tag: '',     soldOut: false, isMystery: false, daySold: 4 }
       ],
       orders: [
         {
@@ -83,6 +91,21 @@
             { id: 'roujiamo', name: '肉夹馍', qty: 2, price: 10 }
           ],
           slip: '吃饱才有力气赶作业，今天效率翻倍。'
+        },
+        {
+          id: 'ORD-28', seq: 28, code: '9157', isCustomCode: false, etaMode: 'custom',
+          eta: '18:40', etaMin: 1120,
+          status: 'pending_pickup', time: '16:52', total: 48,
+          items: [
+            { id: 'kaolengmian', name: '烤冷面', qty: 2, price: 8 },
+            { id: 'kaochang', name: '烤肠', qty: 3, price: 3 },
+            { id: 'guandong', name: '关东煮', qty: 4, price: 2 },
+            { id: 'doujiang', name: '现磨豆浆', qty: 2, price: 2 },
+            { id: 'chuntian', name: '炸春卷', qty: 1, price: 4 },
+            { id: 'jidanbing', name: '鸡蛋灌饼', qty: 1, price: 7 },
+            { id: 'tanghulu', name: '冰糖葫芦', qty: 1, price: 5 }
+          ],
+          slip: '这么多，是给整间宿舍带的吧。'
         },
         {
           id: 'ORD-24', seq: 24, code: '', etaMode: 'custom', eta: '18:10', etaMin: 1090,
@@ -224,15 +247,18 @@
   var state = {
     skin: pick(q.get('skin'), SKIN_IDS, 'default'),
     screen: pick(q.get('screen'), SCREEN_IDS, 'home'),
-    cart: { kaochang: 1, shouzhuab: 1 },
+    demo: pick(q.get('demo'), ['small', 'full'], 'full'),
+    cart: { kaochang: 3, shouzhuab: 1, guandong: 4, kaolengmian: 2, doujiang: 2, tanghulu: 1 },
     cartExpanded: false,
     activeOrderId: 'ORD-27',
     freshCodeOrderId: null,
     justVerifiedId: null,
     queueFilter: 'all',
     verifyInput: '',
-    etaMode: 'now',
-    etaTime: '17:30',
+    etaMode: 'now',        // 'now' 立即取餐 | 'custom' 预约到具体时刻
+    etaDay: 'today',       // 'today' | 'tomorrow'，只在 custom 下有值
+    etaTime: '17:30',      // HH:MM
+    reserveOpen: false,
     cashDraft: { kaochang: 2, shouzhuab: 1 },
     reconGran: 'day',
     reconKey: 'day:2026-11-27'
@@ -268,7 +294,7 @@
   var galGrid = document.getElementById('galGrid');
 
   /* ==========================================================================
-     4 · 8 维装饰位同步
+     4 · 7 维装饰位同步
      ========================================================================== */
   function syncFx() {
     var cs = getComputedStyle(root);
@@ -368,6 +394,8 @@
 
     state.screen = id;
     state.cartExpanded = false;
+    /* 面板挂在 .phone-body 上，不随 .sc 隐藏，切屏要手动收起 */
+    state.reserveOpen = false;
     if (id !== 'verify') state.justVerifiedId = null;
 
     [].forEach.call(document.querySelectorAll('.sc'), function (sc) {
@@ -418,7 +446,8 @@
   function updateUrl() {
     if (q.get('bare')) return;
     try {
-      history.replaceState(null, '', '?skin=' + state.skin + '&screen=' + state.screen);
+      history.replaceState(null, '', '?skin=' + state.skin + '&screen=' + state.screen +
+        (state.demo === 'small' ? '&demo=small' : ''));
     } catch (e) {}
   }
 
@@ -515,8 +544,48 @@
   }
 
   /* 商品不再自动置顶：首页与现金记账完全按摊主拖拽出来的 store.menu 顺序 */
+  /* 演示数据两档：small = 只有 3 样（看"东西很少"时的版面），
+     full = 全部 20 种（看长列表、购物车挤满的样子）。 */
   function getOrderedMenu() {
-    return store.menu.slice();
+    var list = store.menu.slice();
+    if (state.demo === 'small') return list.slice(0, 3);
+    return list;
+  }
+
+  var DEMO_CARTS = {
+    small: { kaochang: 1, shouzhuab: 1, guandong: 2 },
+    full: {
+      manghe: 1, kaochang: 3, guandong: 4, shouzhuab: 2, tudou: 1, roujiamo: 2,
+      suanmei: 2, jidanbing: 1, kaolengmian: 2, guilin: 1, doujiang: 3, chuntian: 2,
+      tanghulu: 1, jianbing: 1, youtiao: 2, chaomian: 1, xiangchang: 2, naicha: 2,
+      shuiguiguo: 0, bingfen: 0
+    }
+  };
+
+  function demoCart(mode) {
+    var preset = DEMO_CARTS[mode] || {};
+    var next = {};
+    Object.keys(preset).forEach(function (k) {
+      var qty = preset[k];
+      var exists = store.menu.some(function (m) { return m.id === k && !m.soldOut; });
+      if (qty > 0 && exists) next[k] = qty;
+    });
+    return next;
+  }
+
+  function applyDemoData(mode) {
+    state.demo = mode;
+    state.cart = demoCart(mode);
+    state.cartExpanded = false;
+    renderAll();
+    syncDemoPills();
+    updateUrl();
+  }
+
+  function syncDemoPills() {
+    [].forEach.call(document.querySelectorAll('[data-demo]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.demo === state.demo));
+    });
   }
 
   function getMysteryHintText(order) {
@@ -607,59 +676,214 @@
     return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
   }
 
-  /* 指定时间的候选：从「现在（向上取整到 5 分钟）」起，每 20 分钟一档，共 10 档（覆盖 3 小时） */
-  function buildEtaOptions() {
-    var d = new Date();
-    var base = Math.ceil((d.getHours() * 60 + d.getMinutes()) / 5) * 5;
-    var list = [];
-    for (var i = 0; i < 10; i++) {
-      list.push(minutesToClock(base + i * 20));
+  /* -- 取餐时间：数据结构只有一个，两个入口共读共写 ---------------------------------
+     state.etaMode = 'now' | 'custom'
+     state.etaDay  = 'today' | 'tomorrow'（仅 custom 有意义）
+     state.etaTime = 'HH:MM'（仅 custom 有意义）
+     入口：首页标题行右侧 .reserve-trigger、付款页 .pay-eta-row。 */
+
+  var RESERVE_LAST_HOUR = 21;   /* 收摊前最后一个可取餐小时 */
+
+  /* 入口按钮的文案永远是「预约」——它是个动作，不是状态。
+     选没选时间由左侧小圆点表示（is-scheduled 点亮强调色），
+     具体时刻只在付款页那行摘要里出现。 */
+  function reserveButtonLabel() {
+    if (state.etaMode !== 'custom') return '预约';
+    return '预约 ' + state.etaTime;
+  }
+
+  /* 付款页摘要：这里才需要具体时刻 */
+  function pickupLabel() {
+    if (state.etaMode !== 'custom') return '立即取餐';
+    return (state.etaDay === 'tomorrow' ? '明天 ' : '今天 ') + state.etaTime;
+  }
+
+  /* 日期只有两天：今天、明天。滚轮上显示具体日期（11.28），不是"今天"两个字——
+     三列并排时，"今天/明天"和"14/00"不是同一种信息，混在一起读不出是哪一天。 */
+  function buildReserveDates() {
+    var now = new Date();
+    var out = [];
+    if (now.getHours() <= RESERVE_LAST_HOUR) {
+      out.push({ id: 'today', label: shortDate(now) });
     }
-    return list;
+    out.push({ id: 'tomorrow', label: shortDate(new Date(now.getTime() + 86400000)) });
+    return out;
   }
 
-  function etaOptionsWithCurrent() {
-    var opts = buildEtaOptions();
-    if (state.etaTime && opts.indexOf(state.etaTime) < 0) opts.unshift(state.etaTime);
-    return opts;
+  function shortDate(d) {
+    return (d.getMonth() + 1) + '.' + pad2(d.getDate());
   }
 
-  function etaPillsHtml() {
-    var html = ETA_PRESETS.map(function (p) {
-      return '<button class="pill" type="button" data-eta="' + p.id + '" aria-pressed="' +
-        (state.etaMode === p.id ? 'true' : 'false') + '">' + p.label + '</button>';
-    }).join('');
-    html += '<button class="pill" type="button" data-eta="custom" aria-pressed="' +
-      (state.etaMode === 'custom' ? 'true' : 'false') + '">指定时间</button>';
-    return html;
+  /* 小时：今天从**当前小时**开始（现在 14:00 就能选到 14 点这一档），
+     明天从 15 点开始；都截到 21 点。 */
+  function buildReserveHours() {
+    var now = new Date();
+    var start = state.etaDay === 'today' ? now.getHours() : 15;
+    var out = [];
+    for (var h = start; h <= RESERVE_LAST_HOUR; h++) {
+      out.push(pad2(h));
+    }
+    return out;
   }
 
-  /* 指定时间：一条可左右滑动的时刻带，点在哪个就是哪个 */
-  function etaStripHtml() {
-    var opts = etaOptionsWithCurrent();
-    return '<div class="eta-strip" data-eta-strip role="listbox" aria-label="选择取餐时间">' +
-      opts.map(function (t) {
-        var on = t === state.etaTime;
-        return '<button class="eta-strip-chip' + (on ? ' is-on' : '') + '" type="button" role="option" ' +
-          'aria-selected="' + (on ? 'true' : 'false') + '" data-eta-pick="' + t + '">' + t + '</button>';
+  /* 分钟：00 / 05 / … / 55，5 分钟一档。 */
+  function buildReserveMinutes() {
+    var out = [];
+    for (var m = 0; m < 60; m += 5) {
+      out.push(pad2(m));
+    }
+    return out;
+  }
+
+  /* 选到「当前小时」时，分钟不能停在已经过去的档位上 */
+  function clampEtaToNow() {
+    if (state.etaDay !== 'today') return;
+    var now = new Date();
+    var hh = String(state.etaTime).slice(0, 2);
+    if (Number(hh) !== now.getHours()) return;
+    var mm = Number(String(state.etaTime).slice(3, 5));
+    var nowMm = Math.ceil(now.getMinutes() / 5) * 5;
+    if (mm < nowMm) state.etaTime = pad2(now.getHours()) + ':' + pad2(nowMm % 60);
+  }
+
+  /* 「预约」的默认值 = 当前整点（14:00 而不是 14:30）。
+     这样三列的第一项就是当前值：日期=今天、小时=当前小时、分钟=00，
+     打开时三列都不需要滚动，看到的第一行就是选中的那个。 */
+  function nowRoundedTime() {
+    var d = new Date();
+    return pad2(d.getHours()) + ':00';
+  }
+
+  /* 选中的时刻如果在新的一天不可用，就回到第一个可选小时 */
+  function normalizeEtaTime() {
+    var hours = buildReserveHours();
+    var hh = String(state.etaTime || '').slice(0, 2);
+    if (hours.indexOf(hh) < 0) {
+      state.etaTime = (hours[0] || '15') + ':00';
+    }
+  }
+
+  /* 面板渲染：按钮文案、开合、两档模式、三列滚轮 */
+  function renderReserveSheet() {
+    var trigger = document.getElementById('reserveTrigger');
+    if (trigger) {
+      trigger.classList.toggle('is-scheduled', state.etaMode === 'custom');
+      document.getElementById('reserveTriggerText').textContent = reserveButtonLabel();
+    }
+    /* 付款页那行摘要和按钮文案同源，一起刷 */
+    var payVal = document.getElementById('payEtaValue');
+    if (payVal) payVal.textContent = pickupLabel();
+
+    var sheet = document.getElementById('reserveSheet');
+    var backdrop = document.getElementById('reserveBackdrop');
+    if (!sheet || !backdrop) return;
+
+    sheet.classList.toggle('is-open', !!state.reserveOpen);
+    backdrop.classList.toggle('is-open', !!state.reserveOpen);
+    sheet.classList.toggle('is-expanded', state.etaMode === 'custom');
+
+    var modes = document.getElementById('reserveModes');
+    if (modes) {
+      modes.innerHTML =
+        '<button class="reserve-mode" type="button" data-reserve-mode="now" aria-pressed="' +
+          (state.etaMode !== 'custom') + '">立即取餐</button>' +
+        '<button class="reserve-mode" type="button" data-reserve-mode="custom" aria-pressed="' +
+          (state.etaMode === 'custom') + '">预约取餐</button>';
+    }
+
+    var box = document.getElementById('reserveExpand');
+    if (!box) return;
+    box.hidden = state.etaMode !== 'custom';
+    if (box.hidden) { box.innerHTML = ''; return; }
+
+    var hh = String(state.etaTime || '').slice(0, 2);
+    var mm = String(state.etaTime || '').slice(3, 5);
+
+    box.innerHTML =
+      '<div class="reserve-wheels">' +
+        wheelHtml('day', buildReserveDates().map(function (d) {
+          return { key: d.id, label: d.label };
+        }), state.etaDay) +
+        wheelHtml('hour', buildReserveHours().map(function (h) {
+          return { key: h, label: h };
+        }), hh) +
+        wheelHtml('min', buildReserveMinutes().map(function (m) {
+          return { key: m, label: m };
+        }), mm) +
+      '</div>';
+
+    /* 两帧之后再定位：第一帧刚插入 DOM，clientHeight 可能还是 0，
+       直接算会把"当前时间"顶在列表最上面而不是居中。 */
+    setTimeout(function () {
+        [].forEach.call(box.querySelectorAll('.reserve-wheel'), function (wheel) {
+          var on = wheel.querySelector('[aria-selected="true"]');
+          if (!on) { bindWheel(wheel); return; }
+          /* 滚轮已在 CSS 里设了 position: relative，所以 offsetTop 就是
+             该项在滚轮内容里的位置，直接算比 rect 差值少一次往返。 */
+          wheel.scrollTop = Math.round(
+            on.offsetTop - (wheel.clientHeight - on.offsetHeight) / 2
+          );
+          bindWheel(wheel);
+        });
+    }, 0);
+  }
+
+  var WHEEL_ITEM_H = 40;
+
+  function wheelHtml(kind, items, current) {
+    return '<div class="reserve-wheel" data-wheel="' + kind + '" tabindex="0" role="listbox">' +
+      items.map(function (it) {
+        return '<button class="reserve-wheel-item" type="button" role="option" aria-selected="' +
+          (it.key === current) + '" data-wheel-pick="' + it.key + '">' + it.label + '</button>';
       }).join('') +
     '</div>';
   }
 
-  /* 取餐时间只在付款页设置一次，购物车不再挂第二处 */
-  function renderEtaBlocks() {
-    var payBox = document.getElementById('payEtaPickerBox');
-    if (payBox) {
-      payBox.innerHTML =
-        '<div class="eta-bar-label"><span>取餐时间</span><b>' + etaLabel() + '</b></div>' +
-        '<div class="eta-pills-row">' + etaPillsHtml() + '</div>' +
-        (state.etaMode === 'custom' ? etaStripHtml() : '') +
-        '<div class="eta-hint">' +
-          (state.etaMode === 'custom'
-            ? '左右滑动选一个时刻，选中后到摊报 4 位码即取。'
-            : '选「立即到摊」就现在来；选「指定时间」自己挑一个点。') +
-        '</div>';
-    }
+  /* 滚轮：滚动停稳再把最近的一项设为选中，不重建面板（重建会把滚动位置打回顶部） */
+  function bindWheel(wheel) {
+    if (wheel.dataset.bound) return;
+    wheel.dataset.bound = '1';
+    wheel.addEventListener('scroll', function () {
+      clearTimeout(wheel._settle);
+      wheel._settle = setTimeout(function () {
+        var items = [].slice.call(wheel.querySelectorAll('.reserve-wheel-item'));
+        var center = wheel.scrollTop + wheel.clientHeight / 2;
+        var best = 0, bestD = Infinity;
+        items.forEach(function (el, i) {
+          var mid = el.offsetTop + el.offsetHeight / 2;
+          var d = Math.abs(mid - center);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        if (!items[best]) return;
+        var key = items[best].dataset.wheelPick;
+        var kind = wheel.dataset.wheel;
+        if (kind === 'day' && state.etaDay !== key) { state.etaDay = key; normalizeEtaTime(); refreshWheels(); }
+        else if (kind === 'hour') {
+          var next = key + ':' + String(state.etaTime).slice(3, 5);
+          if (state.etaTime !== next) { state.etaTime = next; refreshWheels(); }
+        } else if (kind === 'min') {
+          var nextM = String(state.etaTime).slice(0, 2) + ':' + key;
+          if (state.etaTime !== nextM) { state.etaTime = nextM; refreshWheels(); }
+        }
+      }, 110);
+    }, { passive: true });
+  }
+
+  /* 只翻选中态，不重排 DOM */
+  function refreshWheels() {
+    var box = document.getElementById('reserveExpand');
+    if (!box) return;
+    var hh = String(state.etaTime || '').slice(0, 2);
+    var mm = String(state.etaTime || '').slice(3, 5);
+    [].forEach.call(box.querySelectorAll('.reserve-wheel'), function (wheel) {
+      var kind = wheel.dataset.wheel;
+      var want = kind === 'day' ? state.etaDay : (kind === 'hour' ? hh : mm);
+      [].forEach.call(wheel.querySelectorAll('.reserve-wheel-item'), function (el) {
+        el.setAttribute('aria-selected', String(el.dataset.wheelPick === want));
+      });
+    });
+    var val = document.getElementById('payEtaValue');
+    if (val) val.textContent = pickupLabel();
   }
 
   /* ==========================================================================
@@ -702,6 +926,9 @@
       ? (store.menu.length + ' 样')
       : '已打烊';
 
+    /* 预约按钮的文案跟着 eta 状态走，别只在面板里更新 */
+    renderReserveSheet();
+
     var feedScroll = document.getElementById('feedScroll');
     var closedHtml = '';
     if (!store.shopOpen) {
@@ -734,9 +961,7 @@
       dock.classList.add('is-open');
       document.getElementById('cartTotalQty').textContent = String(summary.totalQty);
       document.getElementById('cartTotalPrice').textContent = String(summary.totalPrice);
-      document.getElementById('cartPreviewText').textContent =
-        summary.items.map(function (it) { return it.name + '×' + it.qty; }).join(' · ');
-      document.getElementById('cartCountHint').textContent = '共 ' + summary.totalQty + ' 件';
+      /* 收起态只有图标 + 角标 + 价格；商品明细在展开的抽屉里 */
 
       var sheetList = document.getElementById('cartSheetList');
       sheetList.innerHTML = summary.items.map(function (it) {
@@ -781,7 +1006,11 @@
      ========================================================================== */
   function renderStudentPay() {
     var summary = getCartSummary();
-    document.getElementById('payAmountNum').textContent = String(summary.totalPrice);
+    document.getElementById('payCtaAmount').textContent = String(summary.totalPrice);
+
+    /* 付款页只读摘要，改时间要回去点它 —— 两处打开的是同一个面板 */
+    var etaVal = document.getElementById('payEtaValue');
+    if (etaVal) etaVal.textContent = pickupLabel();
 
     var listBox = document.getElementById('payOrderList');
     if (summary.items.length === 0) {
@@ -793,11 +1022,12 @@
           '<em>' + (it.price * it.qty).toFixed(2) + '</em>' +
         '</div>';
       }).join('');
-      rows += '<div class="order-mini-tot"><span>合计</span><em>' + summary.totalPrice.toFixed(2) + '</em></div>';
-      listBox.innerHTML = rows;
+      /* 合计放最上面：它是唯一需要一眼确认的数字，压在 7 行商品下面没必要 */
+      listBox.innerHTML = '<div class="order-mini-tot"><span>合计 <i>×' +
+        summary.totalQty + '</i></span><em>' + summary.totalPrice.toFixed(2) + '</em></div>' + rows;
     }
 
-    renderEtaBlocks();
+    renderReserveSheet();
   }
 
   /* ==========================================================================
@@ -938,7 +1168,7 @@
     var slipBox = document.getElementById('heroCodeSlip');
     var metaBox = document.getElementById('heroCodeMeta');
     var itemsBox = document.getElementById('heroCodeItems');
-    var totalBox = document.getElementById('heroOrderTotal');
+
     var actionsRow = document.getElementById('heroCodeActions');
     var etaBanner = document.getElementById('heroCodeEtaBanner');
     var originTag = document.getElementById('heroCodeOriginTag');
@@ -950,8 +1180,7 @@
       slipBox.textContent = '';
       slipBox.hidden = true;
       metaBox.textContent = '先去首页点单，付款后出 4 位取餐码';
-      itemsBox.textContent = '';
-      totalBox.textContent = '0';
+      itemsBox.innerHTML = '';
       etaBanner.hidden = true;
       originTag.hidden = true;
       actionsRow.hidden = true;
@@ -962,16 +1191,22 @@
     var isFresh = state.freshCodeOrderId === ord.id;
     heroCard.classList.toggle('is-fresh', isFresh);
 
-    itemsBox.textContent = ord.items.map(function (it) {
-      return it.name + ' × ' + it.qty;
-    }).join(' · ');
+    /* 与付款页 renderStudentPay 里同一段结构：合计在最前，明细一行一个 */
+    var codeQty = ord.items.reduce(function (n, it) { return n + it.qty; }, 0);
+    itemsBox.innerHTML =
+      '<div class="order-mini-tot"><span>合计 <i>×' + codeQty + '</i></span><em>' +
+        Number(ord.total).toFixed(2) + '</em></div>' +
+      ord.items.map(function (it) {
+        return '<div class="order-mini-row"><span>' + it.name + ' × ' + it.qty + '</span><em>' +
+          (it.price * it.qty).toFixed(2) + '</em></div>';
+      }).join('');
 
     if (ord.status === 'pending_pay' || !ord.code) {
       digitsBox.innerHTML =
         '<span style="--i:0">-</span><span style="--i:1">-</span><span style="--i:2">-</span><span style="--i:3">-</span>';
       slipBox.hidden = true;
       metaBox.textContent = '第 ' + ord.seq + ' 单 · 付款成功后出码';
-      totalBox.textContent = String(ord.total);
+
       etaBanner.hidden = false;
       document.getElementById('heroCodeEtaText').textContent = ord.eta;
       originTag.hidden = true;
@@ -991,7 +1226,6 @@
     slipBox.textContent = slipText;
 
     metaBox.textContent = ord.time + ' 付款 · 第 ' + ord.seq + ' 单';
-    totalBox.textContent = String(ord.total);
 
     /* 全页只有这一处取餐时间 */
     etaBanner.hidden = false;
@@ -1593,26 +1827,56 @@
       return;
     }
 
-    /* 4. 取餐时间胶囊 */
-    var etaBtn = e.target.closest('[data-eta]');
-    if (etaBtn) {
-      var nextMode = etaBtn.dataset.eta;
-      if (nextMode === 'custom' && state.etaMode !== 'custom') {
-        state.etaTime = buildEtaOptions()[0];
-      }
-      state.etaMode = nextMode;
-      renderEtaBlocks();
-      centerSelectedEtaChip();
+    /* 4. 取餐时间面板：开关、两档模式、日期/小时/分钟、确定 */
+    if (e.target.closest('#reserveTrigger') || e.target.closest('#payEtaRow')) {
+      state.reserveOpen = true;
+      renderReserveSheet();
+      return;
+    }
+    if (e.target.closest('#reserveClose') || e.target.closest('#reserveBackdrop')) {
+      state.reserveOpen = false;
+      renderReserveSheet();
       return;
     }
 
-    /* 指定时间：点哪个时刻就用哪个 */
-    var pickBtn = e.target.closest('[data-eta-pick]');
-    if (pickBtn) {
-      state.etaTime = pickBtn.dataset.etaPick;
-      state.etaMode = 'custom';
-      renderEtaBlocks();
-      centerSelectedEtaChip();
+    var modeBtn = e.target.closest('[data-reserve-mode]');
+    if (modeBtn) {
+      if (modeBtn.dataset.reserveMode === 'custom') {
+        /* 首次切到预约：默认就停在"现在"，让用户自己往上拨 */
+        var wasNow = state.etaMode !== 'custom';
+        state.etaMode = 'custom';
+        state.etaDay = buildReserveDates()[0].id;
+        if (wasNow) state.etaTime = nowRoundedTime();
+        normalizeEtaTime();
+      } else {
+        state.etaMode = 'now';
+      }
+      renderReserveSheet();
+      return;
+    }
+
+    /* 点某一项：直接把它滚到中间，滚轮和点击两条路都能选 */
+    var pickEl = e.target.closest('[data-wheel-pick]');
+    if (pickEl) {
+      var wheel = pickEl.closest('.reserve-wheel');
+      var kind = wheel.dataset.wheel;
+      var key = pickEl.dataset.wheelPick;
+      if (kind === 'day') { state.etaDay = key; normalizeEtaTime(); }
+      else if (kind === 'hour') state.etaTime = key + ':' + String(state.etaTime).slice(3, 5);
+      else state.etaTime = String(state.etaTime).slice(0, 2) + ':' + key;
+      if (kind === 'hour') clampEtaToNow();
+      wheel.scrollTop = pickEl.offsetTop - wheel.clientHeight / 2 + pickEl.offsetHeight / 2;
+      refreshWheels();
+      return;
+    }
+
+    /* 确定：收起面板，回点单界面；按钮上就显示最终选择 */
+    if (e.target.closest('#reserveConfirm')) {
+      /* 只收面板 + 更新按钮文案，**不要**调 renderStudentHome：
+         那会重建 feedScroll，把商品列表的滚动位置打回顶部。 */
+      state.reserveOpen = false;
+      renderReserveSheet();
+      updateUrl();
       return;
     }
 
@@ -1861,6 +2125,8 @@
       isCustomCode: false,
       eta: etaClock(),
       etaMode: state.etaMode,
+      /* 只有在预约时才记日期；立即取餐没有"哪天"这回事 */
+      etaDay: state.etaMode === 'custom' ? state.etaDay : 'today',
       etaMin: etaMinutes(),
       status: 'pending_pickup',
       time: nowTimeStr(),
@@ -1873,6 +2139,9 @@
     state.cart = {};
     state.activeOrderId = newOrder.id;
     state.freshCodeOrderId = newOrder.id;
+    /* 下一单默认回到"立即取餐"，不然会悄悄继承上一单的预约时刻 */
+    state.etaMode = 'now';
+    state.etaDay = 'today';
     saveStore();
 
     startClaim(newOrder.id);
@@ -2163,17 +2432,6 @@
   });
 
   /* 时刻带打开时，把已选中的那档滚到中间 */
-  function centerSelectedEtaChip() {
-    var strip = document.querySelector('[data-eta-strip]');
-    if (!strip) return;
-    var chip = strip.querySelector('.eta-strip-chip.is-on');
-    if (!chip) return;
-    strip.scrollLeft = chip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2;
-  }
-
-  /* ---------- 商品拖拽排序：跟手 + 其他条目让位 ---------- */
-  var drag = null;
-
   function menuRowEls() {
     return [].slice.call(document.querySelectorAll('#menuManageList .menu-manage-row'));
   }
@@ -2508,8 +2766,18 @@
     });
   }
 
+  [].forEach.call(document.querySelectorAll('[data-demo]'), function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.demo === state.demo) return;
+      applyDemoData(b.dataset.demo);
+    });
+  });
+  syncDemoPills();
+  state.cart = demoCart(state.demo);
+
   root.dataset.skin = state.skin;
   syncFx();
   bindAllScrollFades();
+  renderReserveSheet();
   setScreen(state.screen);
 })();

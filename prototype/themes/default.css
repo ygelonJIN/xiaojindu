@@ -15,6 +15,7 @@
   --sf-3: oklch(92.5% .006 90);
   --sf-inv: oklch(15.0% 0 0);
   --sf-glass: oklch(98.5% .003 90 / .90);
+  --sf-float: oklch(100% 0 0);
 
   /* 2. 线 */
   --ln: oklch(88.5% 0 0);
@@ -61,10 +62,13 @@
   --sh-float: 0 -1px 0 oklch(16% 0 0), 0 14px 32px oklch(15% 0 0 / .14);
 
   /* 8. 字体 */
-  --ff: var(--font-grote);
-  --ff-d: var(--font-grote);
+  /* 标题走细宋体：借 vonder 的"精密"感，中文没有 GT Canon，宋体是唯一有
+     真衬线 + 粗细对比的中文系统字。正文与数字保持无衬线——
+     票据的冷静来自无衬线的直角，衬线只给标题和中大字。 */
+  --ff: var(--font-ui);
+  --ff-d: var(--font-serif);
   --ff-n: var(--font-grote);
-  --fs-hero: 38px;
+  --fs-hero: 30px;
   --fs-code-sm: 24px;
 
   /* 9. 字重 */
@@ -72,11 +76,16 @@
   --fw-m: 500;
   --fw-b: 600;
   --fw-x: 700;
+  /* 标题专用字重：宋体只有 400/700 两档，写 600 会被合成或就近取 700，
+     一粗就没有"细衬线"了，所以标题必须显式 400。 */
+  --fw-hero: 400;
 
   /* 10. 字距与行高 */
-  --tr-d: -.045em;
+  /* 30px 的宋体配 -.045em 会粘字（-1.35px），负字距必须跟着字号收敛；
+     行高也从 .96 放回 1.04，细字体的字面本来就小，压太紧会糊。 */
+  --tr-d: -.02em;
   --tr-code: -.04em;
-  --lh-t: .96;
+  --lh-t: 1.04;
   --lh-n: 1.5;
 
   /* 11. 动效 */
@@ -116,7 +125,6 @@
   --fx-title: bar;
   --fx-card: none;
   --fx-code: rule;
-  --fx-badge: none;
   --fx-divider: none;
   --fx-press: none;
   --fx-bg: none;
@@ -125,6 +133,12 @@
   --sel-w: 3px;
   --sel-c: var(--ac);
   --sel-mix: 78%;
+  /* 选中态配色：淡底 + 彩字（瑞士主题不反白，靠 3px 直角粗框说话） */
+  --sel-fill: color-mix(in oklab, var(--ac-soft) var(--sel-mix), var(--sf));
+  --sel-ink: var(--ac);
+  --sel-ink-2: var(--tx-3);
+  --sel-art-bg: var(--ac);
+  --sel-art-ink: var(--ac-ink);
 
   /* 17. 盲盒礼券（第三套独立色系，不占 --ac 也不占 --sf-inv） */
   --mys-face: oklch(97.4% .008 250);

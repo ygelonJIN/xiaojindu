@@ -15,6 +15,7 @@
   --sf-3: oklch(94.0% .020 245);
   --sf-inv: oklch(25.0% .040 250);
   --sf-glass: oklch(93.5% .018 245 / .90);
+  --sf-float: oklch(99.4% .008 245);
 
   /* 2. 线 */
   --ln: oklch(89.0% .020 245);
@@ -60,9 +61,11 @@
   --sh-2: 0 0 0 4px oklch(100% 0 0),
           0 4px 0 oklch(84% .03 245),
           0 12px 24px oklch(45% .05 250 / .17);
+  /* 最后一段收负 spread：水平扩散要压到 16px 内边距以内，
+     否则抬起时右边会被 .scroll-fade 的 overflow 削掉一条。 */
   --sh-3: 0 0 0 5px oklch(100% 0 0),
           0 5px 0 oklch(84% .03 245),
-          0 20px 40px oklch(45% .05 250 / .20);
+          0 18px 34px -8px oklch(45% .05 250 / .20);
   --sh-ac: 0 0 0 3px oklch(100% 0 0),
            0 3px 0 oklch(84% .03 245);
   --sh-float: 0 0 0 3px oklch(100% 0 0),
@@ -72,7 +75,7 @@
   --ff: var(--font-ui);
   --ff-d: var(--font-hand);
   --ff-n: var(--font-mono);
-  --fs-hero: 34px;
+  --fs-hero: 30px;
   --fs-code-sm: 22px;
 
   /* 9. 字重 */
@@ -80,6 +83,7 @@
   --fw-m: 600;
   --fw-b: 800;
   --fw-x: 900;
+  --fw-hero: 700;
 
   /* 10. 字距与行高 */
   --tr-d: -.02em;
@@ -124,7 +128,6 @@
   --fx-title: none;
   --fx-card: sticker;
   --fx-code: sticker;
-  --fx-badge: pill;
   --fx-divider: none;
   --fx-press: none;
   --fx-bg: none;
@@ -133,8 +136,17 @@
   --sel-w: 2.5px;
   --sel-c: var(--ac);
   --sel-mix: 42%;
+  /* 选中态配色：淡蓝底 + 钴蓝字，叠在贴纸白描边里，不反白 */
+  --sel-fill: color-mix(in oklab, var(--ac-soft) var(--sel-mix), var(--sf));
+  --sel-ink: var(--ac);
+  --sel-ink-2: var(--tx-3);
+  --sel-art-bg: var(--ac);
+  --sel-art-ink: var(--ac-ink);
 
-  /* 17. 盲盒礼券（深紫，和钴蓝强调色、深靛反白色都拉开） */
+  /* 17. 盲盒礼券（深紫 300°，与钴蓝 255° 只差 45°，但同处冷色区依然分得开：
+     选中环用的是 --mys-line 自己，不是 --ac，所以卡上不会出现"紫底 + 钴蓝粗框"打架；
+     它靠形状（封条 + 打孔 + 徽章）和反白缩略图认身份，色相近反而是这套手账贴纸的粘性。
+     这份紫被明确保留，不要按"色相距离"去换掉。 */
   --mys-face: oklch(97.2% .022 300);
   --mys-line: oklch(50.0% .160 300);
   --mys-band: oklch(50.0% .160 300);

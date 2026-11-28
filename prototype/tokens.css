@@ -56,7 +56,7 @@
   --sz-icon-md: 18px;
   --sz-icon-lg: 22px;
   --sz-step-btn: 28px;
-  --sz-thumb: 58px;
+  --sz-thumb: 52px;
   --sz-qr: 156px;
   --sz-vin-w: 54px;
   --sz-vin-h: 66px;
@@ -128,6 +128,13 @@
   --font-grote: "Helvetica Neue", "Inter", Helvetica, "PingFang SC", Arial, sans-serif;
 
   /* --- 6. 圆角与手绘不规则造型（open-props props.borders.css） --- */
+  /* 温和手绘：每个角半径接近、只在 2-4px 内不规则。
+     给"卡片"用，不要给大块面板用超椭圆——radius-drawn-* 的垂直半径合计
+     远超一张矮卡片的高度，浏览器会整体等比压缩，四个角被压成
+     极扁的弯钩（实测 68×4px），再配上 0 0 0 3px 的白描边，
+     视觉上就是"四个角各挂一个白框"。 */
+  --radius-hand-1: 22px 18px 24px 20px / 20px 24px 18px 22px;
+  --radius-hand-2: 18px 24px 20px 22px / 24px 20px 22px 18px;
   --radius-drawn-1: 255px 15px 225px 15px / 15px 225px 15px 255px;
   --radius-drawn-2: 125px 10px 20px 185px / 25px 205px 205px 25px;
   --radius-drawn-3: 15px 255px 15px 225px / 225px 15px 255px 15px;
