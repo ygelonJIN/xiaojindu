@@ -2199,7 +2199,6 @@
     var authed = !!state.auth;
     loginBox.hidden = authed;
     bar.hidden = !authed;
-    document.getElementById('findIntro').hidden = authed;
     document.getElementById('findStats').hidden = !authed;
 
     var nameEl = document.getElementById('findNameInput');
@@ -2216,11 +2215,7 @@
     var msg = document.getElementById('findMsg');
     msg.textContent = state.findMsg || '';
 
-    var sub = document.getElementById('findSubNote');
-
     if (!authed) {
-      sub.textContent = '名字 + 4 位密码 · 换了手机也能查回取餐码';
-      renderFindDemoChips();
       list.innerHTML = '';
       return;
     }
@@ -2228,7 +2223,6 @@
     var orders = ordersOfPerson(state.auth);
     document.getElementById('findProfileName').textContent = state.auth;
     document.getElementById('findProfileMeta').textContent = '共 ' + orders.length + ' 单';
-    sub.textContent = '已登录 · 取餐码忘了就看这里';
 
     /* 三个小统计：给这一页撑起点内容，也顺手回答了「我到底点了几次」 */
     var pendingCount = orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
@@ -2276,29 +2270,6 @@
         '</div>' +
         '<div class="find-order-items">' + lines.join('') + '</div>' +
         '<div class="find-order-foot">' + codeHtml + tag + '</div>' +
-      '</button>';
-    }).join('');
-  }
-
-  /* 演示账号：一个有点单史、一个一单都没有，方便一眼对比两种状态 */
-  function renderFindDemoChips() {
-    var box = document.getElementById('findDemoChips');
-    if (!box) return;
-
-    /* 一个「单最多」的账号（待取 / 待付款 / 已取 / 长单都齐全），一个零单账号 */
-    var rich = store.people.slice().sort(function (a, b) {
-      return ordersOfPerson(b.name).length - ordersOfPerson(a.name).length;
-    })[0];
-    var empty = store.people.filter(function (p) { return !ordersOfPerson(p.name).length; })[0];
-
-    var picks = [rich, empty].filter(Boolean);
-
-    box.innerHTML = picks.map(function (p) {
-      var n = ordersOfPerson(p.name).length;
-      return '<button class="find-demo-chip surface surface--flat" type="button" data-demo-login="' +
-        escapeAttr(p.name) + '">' +
-        '<b>' + escapeAttr(p.name) + '</b>' +
-        '<span>' + (n ? n + ' 单' : '还没有单') + '</span>' +
       '</button>';
     }).join('');
   }
@@ -3648,21 +3619,6 @@
   document.getElementById('ownerQueueSearch').addEventListener('input', function (e) {
     state.queueQuery = e.target.value;
     renderOwnerQueue();
-  });
-
-  /* 演示账号：一键登录看真实形态（有单 / 无单各一个） */
-  document.addEventListener('click', function (e) {
-    var chip = e.target.closest('[data-demo-login]');
-    if (!chip) return;
-    var name = chip.dataset.demoLogin;
-    var person = findPerson(name);
-    if (!person) return;
-    state.auth = person.name;
-    state.findDraft = { name: person.name, pin: person.pin };
-    state.findMsg = '';
-    persistAuth();
-    toast('演示账号 · ' + person.name);
-    renderAll();
   });
 
   /* ---------- 摊主端：密码重置 ---------- */

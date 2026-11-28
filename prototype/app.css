@@ -2203,10 +2203,13 @@ button { cursor: pointer; }
 .tab[aria-selected="true"] { color: var(--ac); }
 .tab[aria-selected="true"] svg { transform: translateY(-1px); }
 
+/* 四位取餐码压在 tab 上：原来 top:0 + right:30% 几乎整块盖住图标，
+   往上提 4px、往右收到 14%，让角标挂在图标右上角外面，
+   只留一个角尖（水平重叠 ≈5px、垂直 ≈9px）。 */
 .tab-dot {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 30%;
+  inset-block-start: -4px;
+  inset-inline-end: 14%;
   min-width: 16px;
   height: 16px;
   padding-inline: 4px;
@@ -3726,7 +3729,6 @@ body.bare .tablet {
 [data-fx-card="sticker"] .vin span,
 [data-fx-card="sticker"] .standby-slot,
 [data-fx-card="sticker"] .pay-eta-row,
-[data-fx-card="sticker"] .find-demo-chip,
 [data-fx-card="sticker"] .reset-row,
 [data-fx-card="sticker"] .order-mini-row,
 [data-fx-card="sticker"] .order-mini-tot {
@@ -4208,7 +4210,6 @@ body.bare .tablet {
 /* 带 display 的 .surface 子类会盖掉 UA 的 [hidden]，显式补回来 */
 .find-card[hidden],
 .find-profile[hidden],
-.find-intro[hidden],
 .find-stats[hidden],
 #whoNewPinField[hidden] { display: none; }
 
@@ -4549,71 +4550,6 @@ body.bare .tablet {
   height: 28px;
   padding-inline: var(--sp-4);
 }
-
-/* ---------- 我的订单：说明卡 + 统计 + 演示账号 ---------- */
-.find-intro {
-  display: grid;
-  gap: var(--sp-4);
-  padding: var(--sp-5);
-}
-.find-intro-head { display: grid; gap: 2px; }
-/* 这段是"登录后能看到什么"的说明，不是主角：不抢字号、不抢颜色 */
-.find-intro-head b {
-  font-family: var(--ff);
-  font-size: var(--fs-3);
-  font-weight: var(--fw-b);
-  letter-spacing: 0;
-  color: var(--tx-2);
-}
-.find-intro-head span { font-size: var(--fs-1); color: var(--tx-3); }
-
-.find-intro-list {
-  display: grid;
-  gap: var(--sp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.find-intro-list li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  font-size: var(--fs-3);
-  color: var(--tx-2);
-}
-.find-intro-list i {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-family: var(--ff-n);
-  font-size: var(--fs-0);
-  font-weight: var(--fw-b);
-  color: var(--ac-ink);
-  background: var(--ac);
-  border-radius: var(--r-tag);
-}
-
-.find-demo {
-  display: grid;
-  gap: var(--sp-2);
-  padding-block-start: var(--sp-3);
-  border-block-start: var(--ln-w) solid var(--ln);
-}
-.find-demo-label { font-size: var(--fs-1); color: var(--tx-3); }
-.find-demo-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.find-demo-chip {
-  display: grid;
-  gap: 1px;
-  padding: var(--sp-2) var(--sp-4);
-  text-align: start;
-  font: inherit;
-  color: var(--tx);
-}
-.find-demo-chip b { font-size: var(--fs-3); font-weight: var(--fw-b); }
-.find-demo-chip span { font-size: var(--fs-0); color: var(--tx-3); }
 
 .find-stats {
   display: grid;
