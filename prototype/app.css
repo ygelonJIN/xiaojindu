@@ -124,7 +124,7 @@ button { cursor: pointer; }
   position: relative;
   background: var(--bg);
   border: var(--ln-w) solid color-mix(in oklch, var(--ln) 65%, transparent);
-  box-shadow: var(--sh-3), 0 36px 80px -36px oklch(20% .03 250 / .38);
+  box-shadow: var(--sh-3), var(--sh-shell);
   overflow: hidden;
   isolation: isolate;
   display: flex;
@@ -422,8 +422,13 @@ button { cursor: pointer; }
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  background: var(--sf);
-  border: var(--surface-line);
+  /* 卡面走 --card-face，不走 --sf：默认主题是一张灰票（同付款页合计那块），
+     蓝把 --card-face 填回 --sf，行为与从前逐像素一致。
+     描边走 --card-edge 而不是 --surface-line：默认主题未选中无边框（transparent），
+     蓝是 0px，各自保留。
+     用 background-color 而不是简写，免得哪天加 background-image 被清掉。 */
+  background-color: var(--card-face);
+  border: var(--card-edge);
   border-radius: var(--r-2);
   box-shadow: var(--sh-1);
   rotate: var(--card-tilt);
@@ -435,7 +440,7 @@ button { cursor: pointer; }
 }
 .rcard:hover {
   box-shadow: var(--sh-2);
-  background: color-mix(in oklab, var(--ac) 3%, var(--sf));
+  background-color: color-mix(in oklab, var(--ac) 3%, var(--card-face));
 }
 
 /* 选中态：从边框入手 —— 边框本身换成强调色，再用 outline 内缩合成一条实心粗框。
@@ -447,17 +452,19 @@ button { cursor: pointer; }
    底色的混合空间必须是 oklab：--sf 是纯白（色相按 0° 参与插值），
    in oklch 会走最短弧把 --ac-soft 的 250° 绕成 313.8°，蓝主题选中底就成了薰衣草紫（#FBF4FF）。
    oklab 按直角坐标混，只降彩度不转色相，蓝底仍是蓝底（#EFF8FF）。
-   绝无左侧小竖条。三套主题的选中都是"染色"，只是染在哪：
-   默认与蓝染在实心卡底上，粉染在半透明玻璃上（--sel-fill 带 alpha）。
+   绝无左侧小竖条。两套主题的选中都是"染色"，只是染在哪：
+   两套都染在实心卡底上，只是混的比例不同（默认 78%、蓝 42%）。
    底色浓度由 --sel-mix 定；带 alpha 的主题可以不用它，直接写 --sel-fill。
    判定"选中够不够明显"看的是**选中卡与未选中卡的 oklab 距离**，
-   不是看描边粗细——粉曾经把描边加到 2.5px 反白，仍然被嫌吵，浓度才是关键。 */
+   不是看描边粗细：把描边加到 2.5px 再反白，仍然只是吵，浓度才是关键。 */
 .rcard.has-qty,
 .rcard.has-qty:hover {
-  background: var(--sel-fill);
+  background-color: var(--sel-fill);
   border-color: var(--sel-c);
-  outline: var(--sel-w) solid var(--sel-c);
-  outline-offset: calc(-1 * var(--sel-w));
+  /* 用 --sel-w-card 而不是 --sel-w：默认主题的盲盒选中环仍是 3px 粗环，
+     商品卡收成 1px，与外面那道 1px 红边合成 2px。蓝把两者设成同一个值。 */
+  outline: var(--sel-w-card) solid var(--sel-c);
+  outline-offset: calc(-1 * var(--sel-w-card));
 }
 /* 选中态**不许**再声明 box-shadow。
    蓝主题的卡片没有 border，它的"贴纸白描边 + 落地影"整套都在 --sh-1 里；
@@ -467,7 +474,7 @@ button { cursor: pointer; }
    （默认主题 --sh-1 是 none，当年没暴雷，所以这个坑很难自己冒出来。） */
 /* 选中态内部配色全部走 --sel-* 令牌：
    淡底 + 彩字是默认写法；换主题只换令牌，机制不变。
-   缩略图底色用 --sel-art-bg 而不是 --sel-ink：玻璃主题的选中是"染色玻璃 + 细边"，
+   缩略图底色用 --sel-art-bg 而不是 --sel-ink：选中时字不该变重、缩略图也不该
    字不该变重，缩略图也不该变成实心色块——两者必须能分开配。 */
 .rcard.has-qty .rart {
   background: var(--sel-art-bg);
@@ -482,28 +489,94 @@ button { cursor: pointer; }
   color: var(--sel-ink-2);
 }
 
+/* 框内印框：内缩 --frame-inset 再印一道直角细框（老票据的双框）。
+   未选中是灰线、选中变成 --sel-c 的淡红；蓝把 --frame-w 写成 0，等于没有这道框。
+   为什么用伪元素不用 border：border 会进盒模型、把内容挤动，还会和卡片自己的
+   --surface-line 叠成"外粗内细"两层线；::after 绝对定位、不占位、不参与布局。
+   必须排除 .is-mystery——盲盒的 ::after 是打孔缺口，两者不能抢同一个伪元素。 */
+.rcard:not(.is-mystery)::after {
+  content: "";
+  position: absolute;
+  inset: var(--frame-inset);
+  border: var(--frame-w) solid var(--frame-c);
+  /* 印框自己也要跟圆角：默认主题 --r-2 是 0、看不出来，
+     圆角主题（蓝的手绘圆角）一开印框就会画成直角方框、四个角戳出去。
+     负半径是非法值（整条声明会被丢弃），用 max() 夹住更稳。 */
+  border-radius: max(0px, calc(var(--r-2) - var(--frame-inset)));
+  pointer-events: none;
+}
+.rcard.has-qty:not(.is-mystery)::after {
+  border-color: color-mix(in oklab, var(--sel-c) 52%, transparent);
+}
+
+/* 同一套"选中"语言要覆盖所有会显示选中环的地方，不只商品卡：
+   预约面板的「立即取餐 / 预约取餐」、首屏预约入口的已设置态，
+   选中时都补上和商品卡同款的内缩印框。蓝 --frame-w 是 0，等于不画。 */
+.reserve-mode,
+.reserve-trigger { position: relative; }
+.reserve-mode[aria-pressed="true"]::after,
+.reserve-trigger.is-scheduled::after {
+  content: "";
+  position: absolute;
+  inset: var(--frame-inset);
+  border: var(--frame-w) solid color-mix(in oklab, var(--sel-c) 52%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 /* 盲盒卡片：未选中是"安静的礼券"，选中才亮出全套票券语言。
    为什么这么分：一开始就把虚线框 + 打孔 + 徽章全摆上，卡片本身就过重；
    等到选中时只把虚线变实线，等于"花了却没变化"，选中反而看不出。
    现在：
      未选中 → 细虚线 + 素净票面 + 一条淡封条，只是"长得像礼券"
      选中   → 实线粗框 + 内圈描边 + 票面加深 + 反白封条 + 左右打孔 + ? 徽章 + 抬起的阴影
-   颜色全部来自 --mys-* 四个令牌，三套主题各自成立。
+   颜色全部来自 --mys-* 四个令牌，两套主题各自成立。
    这里与 --ln / --tx* 的混合**保持 oklch、不要改成 oklab**：结果色相仍在紫族（300°→282°），
    改空间会悄悄动掉已经定稿的观感。需要改混合空间的只有"彩色 × 纯白 --sf"那一族（见上面选中态）。 */
 .rcard.is-mystery {
+  /* 虚线参数：border 的 dashed 段长由浏览器按线宽算（1px 线只有 3px 一段，太碎），
+     所以虚线改成用背景画，段长与间隔变成两个可调值。要更长、更疏就改这两个。 */
+  --dash-len: 7px;
+  --dash-gap: 5px;
+  --dash-c: color-mix(in oklch, var(--mys-line) 46%, var(--ln));
+
   grid-template-columns: var(--sz-thumb) minmax(0, 1fr) auto;
   padding: calc(var(--sp-6) + var(--sp-2)) var(--sp-4) var(--sp-4);
-  background: var(--mys-face);
-  border: var(--ln-w) dashed color-mix(in oklch, var(--mys-line) 46%, var(--ln));
-  border-width: var(--ln-w);
+  background-color: var(--mys-face);
+  /* 边框只占位不着色：宽度固定 2px，选中换成实线时高度不跳 */
+  border: var(--sz-thick) solid transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-image:
+    repeating-linear-gradient(to right, var(--dash-c) 0 var(--dash-len), transparent var(--dash-len) calc(var(--dash-len) + var(--dash-gap))),
+    repeating-linear-gradient(to right, var(--dash-c) 0 var(--dash-len), transparent var(--dash-len) calc(var(--dash-len) + var(--dash-gap))),
+    repeating-linear-gradient(to bottom, var(--dash-c) 0 var(--dash-len), transparent var(--dash-len) calc(var(--dash-len) + var(--dash-gap))),
+    repeating-linear-gradient(to bottom, var(--dash-c) 0 var(--dash-len), transparent var(--dash-len) calc(var(--dash-len) + var(--dash-gap)));
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: no-repeat;
   box-shadow: var(--sh-1);
   overflow: hidden;
 }
 .rcard.is-mystery:hover {
-  background: var(--mys-face);
-  border-color: color-mix(in oklch, var(--mys-line) 70%, var(--ln));
+  background-color: var(--mys-face);
+  --dash-c: color-mix(in oklch, var(--mys-line) 70%, var(--ln));
   box-shadow: var(--sh-2);
+}
+
+/* 圆角主题的兜底：背景虚线是直角的，圆角会把四角那一段裁掉（20px 圆角约裁掉 15px，
+   24px 约 17px），角上会空一段。所以手绘贴纸这套改回 border 虚线——
+   border 会跟着圆角走，段长由线宽决定（2px 线约 6px 段 / 6px 间隔），仍然是"更长更疏"。
+   颜色统一取 --dash-c，所以 hover / 失效态的变色照旧生效，不用再写第二遍。 */
+[data-fx-card="sticker"] .rcard.is-mystery {
+  background-image: none;
+  border-style: dashed;
+  border-color: var(--dash-c);
+}
+[data-fx-card="sticker"] .rcard.is-mystery.has-qty {
+  background-image: none;
+  border-style: solid;
+  border-color: var(--mys-line);
 }
 
 /* 封条：未选中是一条素色窄带 */
@@ -571,7 +644,14 @@ button { cursor: pointer; }
 }
 .rcard.is-mystery .rside {
   padding-inline-start: var(--sp-3);
-  border-inline-start: var(--sz-thin) dashed color-mix(in oklch, var(--mys-line) 35%, var(--ln));
+  /* 票根竖线也用同一组虚线段长/间隔，和卡边虚线保持同一种节奏 */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--mys-line) 35%, var(--ln)) 0 var(--dash-len),
+    transparent var(--dash-len) calc(var(--dash-len) + var(--dash-gap)));
+  background-size: var(--sz-thin) 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
 }
 .rcard.is-mystery .price { color: var(--mys-line); }
 .rcard.is-mystery .step-btn.plus {
@@ -583,7 +663,9 @@ button { cursor: pointer; }
 /* ===== 选中态：一次性把"票券"的全部特征都点亮，和未选中拉开明显差距 ===== */
 .rcard.is-mystery.has-qty,
 .rcard.is-mystery.has-qty:hover {
-  background: color-mix(in oklch, var(--mys-face) 72%, var(--mys-line));
+  background-color: color-mix(in oklch, var(--mys-face) 72%, var(--mys-line));
+  /* 选中换成实线框，背景里的虚线要撤掉，否则会和实线叠成毛边 */
+  background-image: none;
   border: var(--sz-thick) solid var(--mys-line);
   outline: var(--sel-w) solid var(--mys-line);
   outline-offset: calc(-1 * var(--sel-w));
@@ -608,15 +690,18 @@ button { cursor: pointer; }
   color: color-mix(in oklch, var(--mys-line) 65%, var(--tx));
 }
 .rcard.is-mystery.has-qty .rside {
-  border-inline-start-style: solid;
-  border-inline-start-color: color-mix(in oklch, var(--mys-line) 45%, var(--ln));
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--mys-line) 45%, var(--ln)),
+    color-mix(in oklch, var(--mys-line) 45%, var(--ln)));
 }
 
 .rcard.is-mystery.is-out,
 .rcard.is-mystery.is-out:hover {
-  background: var(--sf-2);
+  background-color: var(--sf-2);
   color: var(--tx-3);
-  border-color: var(--ln);
+  /* 边框已经透明，虚线颜色要单独压灰 */
+  --dash-c: color-mix(in oklch, var(--tx-3) 55%, var(--ln));
   box-shadow: none;
 }
 .rcard.is-mystery.is-out::before {
@@ -665,7 +750,8 @@ button { cursor: pointer; }
 .rcard.is-out {
   opacity: .55;
   cursor: not-allowed;
-  background: var(--sf-2);
+  /* 卡面本身已经是 --sf-2，失效必须再深一档才分得出来 */
+  background-color: var(--sf-3);
 }
 .rcard.is-out .rname,
 .rcard.is-out .rsub,
@@ -678,7 +764,7 @@ button { cursor: pointer; }
 /* 已完成订单统一划线 */
 .rcard.is-done {
   opacity: .58;
-  background: var(--sf-2);
+  background-color: var(--sf-3);
 }
 .rcard.is-done .rname,
 .rcard.is-done .rsub,
@@ -832,7 +918,7 @@ button { cursor: pointer; }
   inset: 0;
   /* 盖满整个手机内容区：大标题、公告、商品列表、底部 tab 一起被压暗，才是真"聚焦" */
   z-index: 18;
-  background: oklch(15% 0 0 / .32);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   opacity: 0;
@@ -3537,36 +3623,6 @@ body.bare .tablet {
   border-radius: var(--radius-drawn-3);
 }
 
-/* 玻璃拟态：卡片半透明 + 背景真模糊。
-   模糊半径走 --glass（主题里 0px 表示这套主题不用玻璃，粉是 12px）。
-   为什么要枚举而不是直接给所有卡片开 backdrop-filter：blur 每帧要重算背景，
-   列表里二三十张卡同时开着会掉帧；默认和蓝根本不想要玻璃，不该替它们付这个成本。
-   元素列表与 sticker 对齐——形状/材质语言必须覆盖全站同类表面，
-   只给商品卡开、管理行不开，一页里就会出现"能透背景的卡"和"不透的卡"两套。
-   saturate 只提一点：提太狠（>1.5）会把底下的柔光染得更艳，反而廉价。 */
-[data-fx-card="glass"] .rcard,
-[data-fx-card="glass"] .qrow,
-[data-fx-card="glass"] .menu-manage-row,
-[data-fx-card="glass"] .standby-order-btn,
-[data-fx-card="glass"] .kpi-card,
-[data-fx-card="glass"] .recon-box,
-[data-fx-card="glass"] .recon-header-bar,
-[data-fx-card="glass"] .manage-card,
-[data-fx-card="glass"] .verify-box,
-[data-fx-card="glass"] .verdict-card,
-[data-fx-card="glass"] .cash-panel,
-[data-fx-card="glass"] .code-hero,
-[data-fx-card="glass"] .eta-picker-card,
-[data-fx-card="glass"] .closed-banner,
-[data-fx-card="glass"] .pay-eta-row,
-[data-fx-card="glass"] .cart-sheet,
-[data-fx-card="glass"] .cart-dock,
-[data-fx-card="glass"] .pay-cta-bar,
-[data-fx-card="glass"] .surface {
-  -webkit-backdrop-filter: blur(var(--glass)) saturate(130%);
-  backdrop-filter: blur(var(--glass)) saturate(130%);
-}
-
 [data-fx-code="rule"] .code-hero {
   border: 0;
   border-block-start: var(--rule-top);
@@ -3586,12 +3642,6 @@ body.bare .tablet {
 [data-fx-press="bounce"] .cta:active {
   transform: scale(.82);
   transition-timing-function: var(--ease-bounce-3);
-}
-
-/* 轻压：玻璃按下去是"收紧"，不是"弹开"。弹跳留给玩具感的主题。 */
-[data-fx-press="soft"] .step-btn:active,
-[data-fx-press="soft"] .cta:active {
-  transform: scale(.96);
 }
 
 /* ---- 背景纹理（--fx-bg）----
@@ -3617,56 +3667,6 @@ body.bare .tablet {
     color-mix(in oklab, var(--ac) 7%, transparent) 0 7px,
     transparent 7px 18px
   );
-}
-
-/* 柔光斑：玻璃拟态专用。半透明卡片必须有东西可透，纯色底上玻璃看不出来。
-   三团大半径柔光（两团强调色 + 一团 --ac-3 暖色），色相全部由主题令牌混出，
-   换主题自动跟着走，不写死颜色。
-   注意：这里是 background-image，不能写 background 简写——
-   简写会把 .phone 的 --bg 底色一起清掉（见经验文档「background 简写会重置一切」）。 */
-[data-fx-bg="aurora"] .phone,
-[data-fx-bg="aurora"] .tablet {
-  background-image:
-    radial-gradient(
-      70% 50% at 8% -4%,
-      color-mix(in oklab, var(--ac) 12%, transparent) 0%,
-      transparent 68%
-    ),
-    radial-gradient(
-      66% 54% at 96% 10%,
-      color-mix(in oklab, var(--ac-3) 14%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      58% 40% at 70% 50%,
-      color-mix(in oklab, var(--ac) 7%, transparent) 0%,
-      transparent 72%
-    ),
-    radial-gradient(
-      90% 56% at 40% 104%,
-      color-mix(in oklab, var(--ac) 11%, transparent) 0%,
-      transparent 72%
-    );
-}
-
-/* 胶片颗粒：玻璃拟态的高级感有一半来自这层噪点。
-   渐变铺在暖白上会有色阶断层（banding），一层 3.5% 的噪点就把它打散，
-   顺带让卡片看起来像"真的玻璃"而不是"半透明的纯色块"。
-   放在 .phone/.tablet 顶层（z-index 60，高于 cart-dock 的 20），
-   pointer-events: none 所以不挡点击；mix-blend-mode 交给 overlay，
-   亮处提亮暗处压暗，不会整体发灰。
-   SVG 用 stitchTiles='stitch' 才能无缝平铺，否则拼缝会连成网格。 */
-[data-fx-bg="aurora"] .phone::after,
-[data-fx-bg="aurora"] .tablet::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: .025;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='180'%20height='180'%20filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3705,8 +3705,10 @@ body.bare .tablet {
               border-color var(--d-1) var(--e-1);
 }
 .reserve-trigger:hover { background: var(--sf-3); }
-/* 它是首屏唯一的"前置动作"，要比旁边的信息重一档 */
-.reserve-trigger {
+/* 它是首屏唯一的"前置动作"，要比旁边的信息重一档。
+   这里必须带上 .surface--flat：它挂了这个类，而第 18 节的 `border: var(--surface-line)`
+   是简写、又在文件更后面，会把这条 border-color 重置成 --ln（朱砂环等于没画）。 */
+.reserve-trigger.surface--flat {
   font-weight: var(--fw-b);
   color: var(--ac);
   border-color: var(--ac-ring);
@@ -3721,21 +3723,21 @@ body.bare .tablet {
   transition: background-color var(--d-1) var(--e-1);
 }
 /* 选好时间后，按钮直接用商品卡那套选中样式：--sel-fill 底 + --sel-w 内圈描边。
-   它本来就挂了 .surface，所以三套主题（直角 / 手绘 / 染色玻璃）自动对上。 */
+   它本来就挂了 .surface，所以两套主题（直角 / 手绘）都自动对上。 */
 .reserve-trigger.is-scheduled .reserve-trigger-dot { background: var(--sel-ink); }
 .reserve-trigger.is-scheduled {
   color: var(--sel-ink);
   background: var(--sel-fill);
   border-color: var(--sel-c);
-  outline: var(--sel-w) solid var(--sel-c);
-  outline-offset: calc(-1 * var(--sel-w));
+  outline: var(--sel-w-card) solid var(--sel-c);
+  outline-offset: calc(-1 * var(--sel-w-card));
 }
 
 .reserve-backdrop {
   position: absolute;
   inset: 0;
   z-index: 22;
-  background: oklch(15% 0 0 / .32);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   opacity: 0;
@@ -3755,7 +3757,7 @@ body.bare .tablet {
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-5) var(--sp-6);
-  /* 浮层专用底色：比卡片实一档。玻璃主题的卡片是 42% 白，
+  /* 浮层专用底色：比卡片实一档（卡片默认是灰票、蓝是纯白），
      抽屉要还是 42%，背后商品列表会透上来，面板里三列数字根本读不清。 */
   background: var(--sf-float);
   color: var(--tx);
@@ -3818,13 +3820,14 @@ body.bare .tablet {
               border-color var(--d-1) var(--e-1);
 }
 /* 和商品卡完全同一套选中语言：--sel-fill 底 + --sel-w 内圈描边；
-   玻璃主题下这里也会跟着变染色玻璃，不需要单独再配一次。 */
+   选中时这里也会跟着变成淡染底，不需要单独再配一次。 */
 .reserve-mode[aria-pressed="true"] {
   color: var(--sel-ink);
   background: var(--sel-fill);
   border-color: var(--sel-c);
-  outline: var(--sel-w) solid var(--sel-c);
-  outline-offset: calc(-1 * var(--sel-w));
+  /* 与商品卡同一档：默认主题 1px、蓝沿用 --sel-w */
+  outline: var(--sel-w-card) solid var(--sel-c);
+  outline-offset: calc(-1 * var(--sel-w-card));
 }
 
 /* 展开区：三列竖排滚轮并排。不做标题、不做横滑——
@@ -3911,7 +3914,7 @@ body.bare .tablet {
    border-radius / box-shadow / background。
    为什么要有 .surface 这个统一入口：以前"什么算一个面"靠一份手工选择器清单，
    新加的面板（预约面板、付款页取餐时间行）不在清单里，于是蓝主题的手绘圆角、
-   粉主题的玻璃模糊全都落不到它们身上——表现就是"越加越不统一"。
+   主题的形状全都落不到它们身上——表现就是"越加越不统一"。
    ==========================================================================
    任何一个"表面"只有两种层级，改卡片外观只改这一处，所有主题自动跟上：
 
@@ -3923,7 +3926,6 @@ body.bare .tablet {
    禁止：任何组件自己写死圆角、描边、阴影、底色。要特殊，先在主题里加令牌。
    ========================================================================== */
 
-.rcard,
 .qrow,
 .menu-manage-row,
 .standby-order-btn,
@@ -3931,6 +3933,14 @@ body.bare .tablet {
 .surface {
   background: var(--sf);
   border: var(--surface-line);
+  border-radius: var(--r-2);
+  box-shadow: var(--sh-1);
+  rotate: var(--card-tilt);
+}
+/* 商品卡单独一行：卡面是 --card-face、描边是 --card-edge，其余四件套与上面完全一致 */
+.rcard {
+  background-color: var(--card-face);
+  border: var(--card-edge);
   border-radius: var(--r-2);
   box-shadow: var(--sh-1);
   rotate: var(--card-tilt);
@@ -3958,9 +3968,11 @@ body.bare .tablet {
    否则同样是 0,2,0 的优先级、又在这条之后，会把 1px 虚线覆盖回 2px。 */
 .rcard.has-qty,
 .rcard.has-qty:hover {
-  background: var(--sel-fill);
+  background-color: var(--sel-fill);
 }
-.rcard.is-out,
+.rcard.is-out {
+  background-color: var(--sf-3);
+}
 .qrow.is-done {
   background: var(--sf-2);
 }

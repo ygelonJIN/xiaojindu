@@ -16,13 +16,13 @@
   --sf-inv: oklch(25.0% .040 250);
   --sf-glass: oklch(93.5% .018 245 / .90);
   --sf-float: oklch(99.4% .008 245);
+  /* 遮罩（抽屉/预约面板压暗）：两套主题现在同值，想给各自气质改这里 */
+  --scrim: oklch(15% 0 0 / .32);
 
   /* 2. 线 */
   --ln: oklch(89.0% .020 245);
   --ln-2: oklch(34.0% .050 250);
   --ln-w: 1px;
-  --ln-w-heavy: 2px;
-  --ln-style: solid;
 
   /* 3. 字色 */
   --tx: oklch(26.0% .035 250);
@@ -70,13 +70,14 @@
            0 3px 0 oklch(84% .03 245);
   --sh-float: 0 0 0 3px oklch(100% 0 0),
               0 12px 28px oklch(30% .05 250 / .22);
+  /* 手机壳/平板的外投影：原来硬编码在 .phone 的 box-shadow 里 */
+  --sh-shell: 0 36px 80px -36px oklch(20% .03 250 / .38);
 
   /* 8. 字体：标题走手写，正文保持无衬线 */
   --ff: var(--font-ui);
   --ff-d: var(--font-hand);
   --ff-n: var(--font-mono);
   --fs-hero: 30px;
-  --fs-code-sm: 22px;
 
   /* 9. 字重 */
   --fw-r: 400;
@@ -102,7 +103,6 @@
   /* 12. 密度与列表渐隐 */
   --pad: var(--sp-7);
   --gap: var(--sp-5);
-  --fade-size: var(--fade-edge-md);
   --list-pad-b: 92px;
 
   /* 13. 取餐码 */
@@ -115,12 +115,8 @@
 
   /* 14. 表面与装饰插槽 */
   --surface-line: 0px solid transparent;
-  --glass: 0px;
   --card-tilt: -.4deg;
-  --tex: none;
-  --badge-line: solid;
   --deco-banner: none;
-  --deco-corner: none;
   --deco-stamp-rotate: -2deg;
 
   /* 15. 装饰位 */
@@ -128,18 +124,27 @@
   --fx-title: none;
   --fx-card: sticker;
   --fx-code: sticker;
-  --fx-divider: none;
   --fx-press: none;
   --fx-bg: none;
 
+  /* 15·5 卡面与框内印框（本主题不启用：卡面仍走 --sf，无框内印框） */
+  --card-face: var(--sf);
+  --card-edge: 0px solid transparent;
+  --frame-inset: 0px;
+  --frame-w: 0px;
+  --frame-c: transparent;
+
   /* 16. 选中态：整圈描边 + 淡蓝底 */
   --sel-w: 2.5px;
+  --sel-w-card: var(--sel-w);
   --sel-c: var(--ac);
   --sel-mix: 42%;
   /* 选中态配色：淡蓝底 + 钴蓝字，叠在贴纸白描边里，不反白 */
   --sel-fill: color-mix(in oklab, var(--ac-soft) var(--sel-mix), var(--sf));
   --sel-ink: var(--ac);
-  --sel-ink-2: var(--tx-3);
+  /* 副标题压在选中淡蓝底上，原来的 --tx-3 只有 4.42，过不了 4.5；
+     混 30% 的 --tx-2 落在 5.12，刚过线又不抢主字（主字 5.15）。 */
+  --sel-ink-2: color-mix(in oklab, var(--tx-2) 30%, var(--tx-3));
   --sel-art-bg: var(--ac);
   --sel-art-ink: var(--ac-ink);
 

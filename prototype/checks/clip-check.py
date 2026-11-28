@@ -5,7 +5,7 @@ clip-check —— 检查"元素被祖先 overflow 容器裁掉"的问题。
 为什么需要它：这类 bug 在浏览器里表现为"某条边被硬切了一刀"，
 但看不出是哪一层在裁。肉眼只能觉得"这块有点怪"，量不出被谁切。
 换主题时最容易冒出来，因为默认主题大部分阴影是 none，而蓝主题有
-`0 0 0 3px 白` 的白描边、粉主题每个阴影都带 inset 与彩色外扩。
+`0 0 0 3px 白` 的白描边、蓝主题每个阴影都带白环。
 
 做法：往 prototype/index.html 注入一段测量脚本，用无头 Chrome 跑一次。
 遍历所有带 box-shadow / outline 的元素，向上找最近的非 visible overflow 祖先，
@@ -14,7 +14,7 @@ clip-check —— 检查"元素被祖先 overflow 容器裁掉"的问题。
 用法：
     python3 prototype/checks/clip-check.py                        # blue 主题 + 首页
     python3 prototype/checks/clip-check.py --all                  # 三主题 × 三屏 全跑
-    python3 prototype/checks/clip-check.py --skin pink --screen pay
+    python3 prototype/checks/clip-check.py --skin blue --screen pay
 
 退出码：发现问题返回 1，干净返回 0，跑不起来返回 2。
 """
@@ -188,7 +188,7 @@ def main():
         return 2
 
     if args.all:
-        cases = [(s, sc, d) for s in ("default", "pink", "blue")
+        cases = [(s, sc, d) for s in ("default", "blue")
                  for sc in ("home", "pay", "code") for d in ("small", "full")]
     else:
         cases = [(args.skin, args.screen, args.demo)]

@@ -6,7 +6,6 @@
      ========================================================================== */
   var SKINS = [
     ['default', '默认', 'SWISS'],
-    ['pink',    '粉',   'CANDY'],
     ['blue',    '蓝',   'STICKER']
   ];
 
@@ -24,7 +23,7 @@
   ];
 
   var TABLET_SCREENS = { queue: 1, verify: 1, cash: 1, manage: 1, recon: 1 };
-  var FX_KEYS = ['awning', 'title', 'card', 'code', 'divider', 'press', 'bg'];
+  var FX_KEYS = ['awning', 'title', 'card', 'code', 'press', 'bg'];
   var STORAGE_KEY = 'xiaotan_proto_v47_state';
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
   var CUSTOM_SECONDS = 20;  /* 点了自定义之后，输入并锁定的窗口 */

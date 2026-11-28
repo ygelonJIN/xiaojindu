@@ -16,13 +16,13 @@
   --sf-inv: oklch(15.0% 0 0);
   --sf-glass: oklch(98.5% .003 90 / .90);
   --sf-float: oklch(100% 0 0);
+  /* 遮罩（抽屉/预约面板压暗）：两套主题现在同值，想给各自气质改这里 */
+  --scrim: oklch(15% 0 0 / .32);
 
   /* 2. 线 */
   --ln: oklch(88.5% 0 0);
   --ln-2: oklch(16.0% 0 0);
   --ln-w: 1px;
-  --ln-w-heavy: 2px;
-  --ln-style: solid;
 
   /* 3. 字色 */
   --tx: oklch(15.0% 0 0);
@@ -60,6 +60,8 @@
   --sh-3: none;
   --sh-ac: none;
   --sh-float: 0 -1px 0 oklch(16% 0 0), 0 14px 32px oklch(15% 0 0 / .14);
+  /* 手机壳/平板的外投影：原来硬编码在 .phone 的 box-shadow 里 */
+  --sh-shell: 0 36px 80px -36px oklch(20% .03 250 / .38);
 
   /* 8. 字体 */
   /* 标题走细宋体：借 vonder 的"精密"感，中文没有 GT Canon，宋体是唯一有
@@ -69,7 +71,6 @@
   --ff-d: var(--font-serif);
   --ff-n: var(--font-grote);
   --fs-hero: 30px;
-  --fs-code-sm: 24px;
 
   /* 9. 字重 */
   --fw-r: 400;
@@ -99,7 +100,6 @@
   /* 12. 密度与列表渐隐 */
   --pad: var(--sp-8);
   --gap: var(--sp-4);
-  --fade-size: var(--fade-edge-md);
   --list-pad-b: 88px;
 
   /* 13. 取餐码 */
@@ -112,12 +112,8 @@
 
   /* 14. 表面与装饰插槽（平时完全静默，节日主题按需点亮） */
   --surface-line: 1px solid var(--ln);
-  --glass: 0px;
   --card-tilt: 0deg;
-  --tex: none;
-  --badge-line: solid;
   --deco-banner: none;
-  --deco-corner: none;
   --deco-stamp-rotate: 0deg;
 
   /* 15. 装饰位：只保留标题顶线与取餐码上下线，其余一律 none */
@@ -125,22 +121,38 @@
   --fx-title: bar;
   --fx-card: none;
   --fx-code: rule;
-  --fx-divider: none;
   --fx-press: none;
   --fx-bg: none;
 
+  /* 15·5 卡面与框内印框（瑞士票据的核心：票面是纸，不是白卡）
+     卡面 = 付款页/取餐码页那块灰（--sf-2），选中换成 --sel-fill 的淡朱砂纸，
+     靠红框红线红字读，不反白。
+     框内印框 = 内缩 3px 再印一道 1px 直角细框，老票据的双框；
+     未选中灰、选中变成 --sel-c 的淡红。蓝这套把 --frame-w 写 0，
+     等于没有这道框，形状语言各自成立。 */
+  --card-face: var(--sf-2);
+  /* 未选中不要边框：靠"卡面比页底深一档"划界，选中才亮出红框。
+     宽度保留 1px、只把颜色设成 transparent——边框宽度一变，内容就会位移。 */
+  --card-edge: 1px solid transparent;
+  --frame-inset: 3px;
+  --frame-w: 1px;
+  --frame-c: transparent;
+
   /* 16. 选中态：朱砂整圈粗描边（直角 3px）+ 浓郁朱砂浅纸底 */
+  /* 盲盒的选中内圈仍用 --sel-w（3px 粗环）；商品卡收成 1px：
+     它外面已经有一道 1px 红边，内圈再 1px 合成 2px，够读又不吵。 */
   --sel-w: 3px;
+  --sel-w-card: 1px;
   --sel-c: var(--ac);
   --sel-mix: 78%;
   /* 选中态配色：淡底 + 彩字（瑞士主题不反白，靠 3px 直角粗框说话） */
   --sel-fill: color-mix(in oklab, var(--ac-soft) var(--sel-mix), var(--sf));
   --sel-ink: var(--ac);
-  --sel-ink-2: var(--tx-3);
+  --sel-ink-2: color-mix(in oklab, var(--ac) 62%, var(--tx-2));
   --sel-art-bg: var(--ac);
   --sel-art-ink: var(--ac-ink);
 
-  /* 17. 盲盒礼券（第三套独立色系，不占 --ac 也不占 --sf-inv） */
+  /* 17. 盲盒礼券（独立色系，不占 --ac 也不占 --sf-inv） */
   --mys-face: oklch(97.4% .008 250);
   --mys-line: oklch(38.0% .085 255);
   --mys-band: oklch(38.0% .085 255);
