@@ -26,13 +26,54 @@
   var FX_KEYS = ['awning', 'title', 'card', 'code', 'press', 'bg'];
   var STORAGE_KEY = 'xiaotan_proto_v47_state';
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
-  var CUSTOM_SECONDS = 20;  /* 点了自定义之后，输入并锁定的窗口 */
+  var CUSTOM_SECONDS = 30;  /* 点了自定义之后，输入并锁定的窗口 */
 
   /* ==========================================================================
      2 · 初始演示数据（店名暂定：小金肚）
      ========================================================================== */
+
+  /* 品类：首页筛选的维度，摊主可改商品的品类归属。
+     默认勾选只取「正餐 + 小吃 + 饮品」，甜品与盲盒默认不勾——
+     首页首屏永远是"今天该吃什么"，不是把 20 样全摊给学生。 */
+  var CATS = [
+    { id: 'staple',  label: '主食' },
+    { id: 'snack',   label: '小吃' },
+    { id: 'drink',   label: '饮品' },
+    { id: 'sweet',   label: '甜品' },
+    { id: 'mystery', label: '盲盒' }
+  ];
+  var CAT_IDS = CATS.map(function (c) { return c.id; });
+  var DEFAULT_CATS = ['staple', 'snack', 'drink'];
+
+  /* 老数据没有 cat 字段，靠 id 反推一次；认不出来的一律算主食 */
+  var CAT_OF = {
+    manghe: 'mystery',
+    kaochang: 'snack', guandong: 'snack', tudou: 'snack',
+    chuntian: 'snack', youtiao: 'snack', xiangchang: 'snack',
+    shouzhuab: 'staple', roujiamo: 'staple', jidanbing: 'staple',
+    kaolengmian: 'staple', guilin: 'staple', jianbing: 'staple', chaomian: 'staple',
+    suanmei: 'drink', doujiang: 'drink', naicha: 'drink',
+    bingfen: 'sweet', tanghulu: 'sweet', shuiguo: 'sweet'
+  };
+
+  function catOfProduct(m) {
+    if (m && CAT_IDS.indexOf(m.cat) >= 0) return m.cat;
+    if (m && m.isMystery) return 'mystery';
+    return (m && CAT_OF[m.id]) || 'staple';
+  }
+
+  function catLabel(id) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i].label;
+    return '其他';
+  }
+
+  function normalizeCatIds(list) {
+    var src = Array.isArray(list) ? list : [];
+    return CAT_IDS.filter(function (id) { return src.indexOf(id) >= 0; });
+  }
+
   function createDefaultStore() {
-    return {
+    var s = {
       shopName: '小金肚',
       shopHours: '校门口 · 16:30 – 19:00',
       shopOpen: true,
@@ -187,6 +228,11 @@
         }
       }
     };
+
+    s.menu.forEach(function (m) { m.cat = catOfProduct(m); });
+    s.catDefaults = DEFAULT_CATS.slice();
+    s.catFilter = DEFAULT_CATS.slice();
+    return s;
   }
 
   /* 任何来源的 eta 一律洗成 HH:MM：历史数据里可能还留着「30 分钟后取」「立即来取」 */
@@ -210,7 +256,18 @@
       if (!parsed || !Array.isArray(parsed.menu) || !parsed.reconRecords) {
         return createDefaultStore();
       }
-      parsed.menu.forEach(function (m) { m.isMystery = !!m.isMystery; });
+      parsed.menu.forEach(function (m) {
+        m.isMystery = !!m.isMystery;
+        m.cat = catOfProduct(m);
+      });
+      parsed.catDefaults = normalizeCatIds(parsed.catDefaults);
+      if (!parsed.catDefaults.length) parsed.catDefaults = DEFAULT_CATS.slice();
+      /* catFilter 允许是空数组（学生把品类全取消），只有"从没存过"才回落到默认 */
+      if (Array.isArray(parsed.catFilter)) {
+        parsed.catFilter = normalizeCatIds(parsed.catFilter);
+      } else {
+        parsed.catFilter = parsed.catDefaults.slice();
+      }
       (parsed.orders || []).forEach(function (o) {
         if (!o.slip) o.slip = rollOrderSlip(o.seq || 1);
         if (!o.etaMode) o.etaMode = 'now';
@@ -549,6 +606,63 @@
     var list = store.menu.slice();
     if (state.demo === 'small') return list.slice(0, 3);
     return list;
+  }
+
+  /* 首页只列出"勾选中"的品类；空勾选不算错误，给一个明确的回全部出口 */
+  function visibleMenu() {
+    var sel = store.catFilter || [];
+    return getOrderedMenu().filter(function (m) { return sel.indexOf(m.cat) >= 0; });
+  }
+
+  function isAllCatsOn() {
+    var sel = store.catFilter || [];
+    return CAT_IDS.every(function (id) { return sel.indexOf(id) >= 0; });
+  }
+
+  function renderCatBar() {
+    var bar = document.getElementById('catBar');
+    if (!bar) return;
+    /* 收摊态不做筛选：那张屏只需要说清楚"今天没了" */
+    if (!store.shopOpen) { bar.innerHTML = ''; bar.hidden = true; return; }
+    bar.hidden = false;
+
+    var sel = store.catFilter || [];
+    var html = '<button class="pill cat-chip is-all" type="button" data-cat-op="all" aria-pressed="' +
+      isAllCatsOn() + '">全部</button>';
+    html += CATS.map(function (c) {
+      var n = store.menu.filter(function (m) { return m.cat === c.id; }).length;
+      return '<button class="pill cat-chip" type="button" data-cat-op="' + c.id + '" aria-pressed="' +
+        (sel.indexOf(c.id) >= 0) + '">' +
+        c.label + '<em>' + n + '</em>' +
+      '</button>';
+    }).join('');
+    bar.innerHTML = html;
+  }
+
+  function catEmptyHtml() {
+    return '<div class="cat-empty surface surface--flat">' +
+      '<b>这几个品类都没勾</b>' +
+      '<span>今天一共 ' + store.menu.length + ' 样，点「全部」一次看全</span>' +
+      '<button class="pill" type="button" data-cat-op="all">全部显示</button>' +
+    '</div>';
+  }
+
+  function toggleCat(id) {
+    if (id === 'all') {
+      store.catFilter = CAT_IDS.slice();
+    } else {
+      var next = (store.catFilter || []).slice();
+      var at = next.indexOf(id);
+      if (at >= 0) next.splice(at, 1); else next.push(id);
+      store.catFilter = normalizeCatIds(next);
+    }
+    saveStore();
+    /* 重渲染会重建 feedScroll，滚动位置得自己接上 */
+    var feedScrollEl = document.getElementById('feedScroll');
+    var scrollTop = feedScrollEl ? feedScrollEl.scrollTop : 0;
+    renderStudentHome();
+    feedScrollEl = document.getElementById('feedScroll');
+    if (feedScrollEl) feedScrollEl.scrollTop = scrollTop;
   }
 
   var DEMO_CARTS = {
@@ -921,8 +1035,14 @@
     badge.className = 'badge' + (store.shopOpen ? '' : ' is-closed');
 
     document.getElementById('studentNoticeBox').textContent = store.notice;
+
+    /* 品类筛选：默认只勾一部分，摊主可在管理页改默认集合 */
+    renderCatBar();
+    var shownMenu = store.shopOpen ? visibleMenu() : getOrderedMenu();
     document.getElementById('menuCountNote').textContent = store.shopOpen
-      ? (store.menu.length + ' 样')
+      ? (shownMenu.length === store.menu.length
+          ? (store.menu.length + ' 样')
+          : (shownMenu.length + ' / ' + store.menu.length + ' 样'))
       : '已打烊';
 
     /* 预约按钮的文案跟着 eta 状态走，别只在面板里更新 */
@@ -945,9 +1065,11 @@
         '</div>';
     }
 
-    feedScroll.innerHTML = closedHtml + getOrderedMenu().map(function (m) {
-      return buildProductCardHtml(m, state.cart[m.id] || 0, 'data-cart-op', store.shopOpen);
-    }).join('');
+    feedScroll.innerHTML = closedHtml +
+      (shownMenu.length ? '' : catEmptyHtml()) +
+      shownMenu.map(function (m) {
+        return buildProductCardHtml(m, state.cart[m.id] || 0, 'data-cart-op', store.shopOpen);
+      }).join('');
 
     var summary = getCartSummary();
     var dock = document.getElementById('cartDock');
@@ -1566,6 +1688,15 @@
     openBtn.textContent = store.shopOpen ? '营业中（点此收摊）' : '已收摊（点此开摊）';
     openBtn.className = 'mini-btn' + (store.shopOpen ? ' go' : '');
 
+    /* 首页默认品类：摊主决定首屏先给哪几类，学生进页面后可以自己再改 */
+    var defBox = document.getElementById('catDefaultPills');
+    if (defBox) {
+      defBox.innerHTML = CATS.map(function (c) {
+        return '<button class="pill" type="button" data-default-cat="' + c.id + '" aria-pressed="' +
+          ((store.catDefaults || []).indexOf(c.id) >= 0) + '">' + c.label + '</button>';
+      }).join('');
+    }
+
     var listBox = document.getElementById('menuManageList');
     listBox.innerHTML = store.menu.map(function (m) {
       return '<div class="menu-manage-row' + (m.isMystery ? ' is-mystery' : '') + '" data-menu-id="' + m.id + '">' +
@@ -1577,6 +1708,11 @@
           '<div class="mm-tagrow">' +
             '<input class="tag-mini-input" type="text" placeholder="自定义标签" data-edit-tag="' + m.id + '" value="' + escapeAttr(m.tag || '') + '">' +
             (m.tag ? '<button class="mm-tag-clear" type="button" data-clear-tag="' + m.id + '">清空标签</button>' : '') +
+            '<select class="tag-mini-input mm-cat" data-edit-cat="' + m.id + '" aria-label="品类">' +
+              CATS.map(function (c) {
+                return '<option value="' + c.id + '"' + (m.cat === c.id ? ' selected' : '') + '>' + c.label + '</option>';
+              }).join('') +
+            '</select>' +
           '</div>' +
         '</div>' +
         '<div class="mm-side">' +
@@ -1772,6 +1908,14 @@
      13 · 事件绑定
      ========================================================================== */
   document.addEventListener('click', function (e) {
+    /* 0. 首页品类筛选（默认只勾一部分品类） */
+    var catBtn = e.target.closest('[data-cat-op]');
+    if (catBtn) {
+      e.stopPropagation();
+      toggleCat(catBtn.dataset.catOp);
+      return;
+    }
+
     /* 1. 学生首页购物车加减 */
     var cartBtn = e.target.closest('[data-cart-op]');
     if (cartBtn) {
@@ -1985,7 +2129,24 @@
       return;
     }
 
-    /* 15. 商品管理：快捷设标签 & 盲盒置顶开关 */
+    /* 15. 商品管理：首页默认品类（改完就把学生端勾选重置成新默认） */
+    var defCatBtn = e.target.closest('[data-default-cat]');
+    if (defCatBtn) {
+      var dcId = defCatBtn.dataset.defaultCat;
+      var nextDef = (store.catDefaults || []).slice();
+      var dcAt = nextDef.indexOf(dcId);
+      if (dcAt >= 0) nextDef.splice(dcAt, 1); else nextDef.push(dcId);
+      store.catDefaults = normalizeCatIds(nextDef);
+      store.catFilter = store.catDefaults.slice();
+      saveStore();
+      renderAll();
+      toast('首页默认品类：' + (store.catDefaults.length
+        ? store.catDefaults.map(catLabel).join(' / ')
+        : '一个都不勾'));
+      return;
+    }
+
+    /* 15.2 商品管理：快捷设标签 & 盲盒置顶开关 */
     var setTagBtn = e.target.closest('[data-set-tag]');
     if (setTagBtn) {
       var prod = store.menu.find(function (m) { return m.id === setTagBtn.dataset.id; });
@@ -2352,6 +2513,21 @@
       return;
     }
 
+    var catIn = e.target.closest('[data-edit-cat]');
+    if (catIn) {
+      var cProd = store.menu.find(function (m) { return m.id === catIn.dataset.editCat; });
+      var cv = catIn.value;
+      if (cProd && CAT_IDS.indexOf(cv) >= 0 && cProd.cat !== cv) {
+        cProd.cat = cv;
+        /* 盲盒的身份跟着品类走：选「盲盒」就是盲盒商品，选别的就退出盲盒外观 */
+        cProd.isMystery = (cv === 'mystery');
+        saveStore();
+        renderAll();
+        toast(cProd.name + ' 已归到：' + catLabel(cv));
+      }
+      return;
+    }
+
     if (e.target.id === 'reconDateInput' && e.target.value) {
       state.reconKey = 'day:' + e.target.value;
       renderOwnerRecon();
@@ -2370,12 +2546,14 @@
     var subIn = document.getElementById('newProdSub');
     var priceIn = document.getElementById('newProdPrice');
     var tagIn = document.getElementById('newProdTag');
+    var catIn = document.getElementById('newProdCat');
     return {
-      nameIn: nameIn, subIn: subIn, priceIn: priceIn, tagIn: tagIn,
+      nameIn: nameIn, subIn: subIn, priceIn: priceIn, tagIn: tagIn, catIn: catIn,
       name: nameIn.value.trim(),
       sub: subIn.value.trim(),
       price: parseFloat(priceIn.value),
-      tag: tagIn.value.trim()
+      tag: tagIn.value.trim(),
+      cat: catIn && CAT_IDS.indexOf(catIn.value) >= 0 ? catIn.value : 'staple'
     };
   }
 
@@ -2399,6 +2577,7 @@
       sub: v.sub || '现做热卖',
       price: v.price,
       tag: v.tag,
+      cat: v.cat,
       soldOut: false,
       isMystery: false,
       daySold: 0
@@ -2420,6 +2599,7 @@
       sub: v.sub || '随机 2 样热卖',
       price: price,
       tag: v.tag || '盲盒',
+      cat: 'mystery',
       soldOut: false,
       isMystery: true,
       daySold: 0
@@ -2773,6 +2953,15 @@
   });
   syncDemoPills();
   state.cart = demoCart(state.demo);
+
+  /* 新增商品的品类下拉：选项与 CATS 同源，默认落到主食 */
+  var newProdCatSel = document.getElementById('newProdCat');
+  if (newProdCatSel) {
+    newProdCatSel.innerHTML = CATS.map(function (c) {
+      return '<option value="' + c.id + '">' + c.label + '</option>';
+    }).join('');
+    newProdCatSel.value = 'staple';
+  }
 
   root.dataset.skin = state.skin;
   syncFx();

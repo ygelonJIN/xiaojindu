@@ -97,6 +97,9 @@ window.addEventListener('load', function () {
           <div class="sec-head">
             <h2>今日卖点 <em id="menuCountNote">8 样</em></h2>
           </div>
+
+          <!-- 品类筛选：默认只勾一部分（主食/小吃/饮品），甜品与盲盒默认不勾 -->
+          <div class="cat-bar" id="catBar" role="group" aria-label="按品类筛选"></div>
         </div>
 
         <div class="feed-viewport">
@@ -143,12 +146,12 @@ window.addEventListener('load', function () {
 
       </section>
 
-      <!-- [Screen 3] 取餐码页：10 秒选择 / 20 秒自定义 + 鲜活大图凭证（永不划线） -->
+      <!-- [Screen 3] 取餐码页：10 秒选择 / 30 秒自定义 + 鲜活大图凭证（永不划线） -->
       <section class="sc" data-sc="code">
         <div class="page-top">
           <h1 class="shop">取餐码</h1>
           <div class="shop-sub">
-            <span>到摊报 4 位码核验即取 · 支持数字与全部字母</span>
+            <span>到摊报 4 位码核验即取 · 建议截图或记牢</span>
           </div>
         </div>
 
@@ -179,7 +182,7 @@ window.addEventListener('load', function () {
                     <span class="claim-option-icon">✎</span>
                     <span class="claim-option-text">
                       <b>我要自定义</b>
-                      <small>20 秒内输入并锁定</small>
+                      <small>30 秒内输入并锁定</small>
                     </span>
                   </button>
                   <button class="claim-option is-quiet" id="instantRandomCodeBtn" type="button">
@@ -192,7 +195,7 @@ window.addEventListener('load', function () {
                 </div>
               </div>
 
-              <!-- 模式 2：20 秒内输入并锁定自定义 4 位码 -->
+              <!-- 模式 2：30 秒内输入并锁定自定义 4 位码 -->
               <div class="claim-input-panel" id="claimInputPanel" hidden>
                 <div class="claim-title">
                   <span>输入 4 位专属取餐码</span>
@@ -232,14 +235,11 @@ window.addEventListener('load', function () {
               <!-- 一句话签文：紧贴四位数字下方 -->
               <p class="code-slip" id="heroCodeSlip">刚出锅的都在等你，今晚允许早点回宿舍躺平。</p>
 
-              <!-- 预计取餐时间：全页唯一一处 -->
+              <!-- 取餐时间：全页唯一一处 -->
               <div class="code-eta-banner" id="heroCodeEtaBanner">
                 <span class="eta-banner-label">取餐时间</span>
                 <b id="heroCodeEtaText">17:30 来取</b>
               </div>
-
-              <!-- 一句小提示，不包卡片：它只是提醒，不是一块内容 -->
-              <p class="code-save-tip">建议截图或记牢这 4 位码，到摊直接报码</p>
 
               <!-- 餐品详情：直接用付款页那一套 .order-mini 类，布局与字体完全一致 -->
               <div class="order-mini code-order-mini" id="heroCodeItems"></div>
@@ -550,6 +550,11 @@ window.addEventListener('load', function () {
             <span class="sec-note">首页与现金记账按此顺序展示</span>
           </div>
 
+          <div class="cat-default-row">
+            <span class="sec-note">首页默认勾选的品类（默认不全选；学生进页面后可以自己改）</span>
+            <div class="filter-group" id="catDefaultPills"></div>
+          </div>
+
           <div class="menu-manage-list scroll-fade" id="menuManageList"></div>
 
           <div class="manage-add-row">
@@ -557,6 +562,7 @@ window.addEventListener('load', function () {
             <input class="text-input" id="newProdSub" type="text" placeholder="描述">
             <input class="text-input" id="newProdPrice" type="number" placeholder="¥价格">
             <input class="text-input" id="newProdTag" type="text" placeholder="标签(可选)">
+            <select class="text-input cat-select" id="newProdCat" aria-label="新商品品类"></select>
             <button class="add-btn" id="addNewProdBtn" type="button">+ 添加商品</button>
             <button class="add-btn is-mystery" id="addMysteryBtn" type="button">+ 添加盲盒</button>
           </div>

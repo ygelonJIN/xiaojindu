@@ -393,6 +393,55 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums;
 }
 
+/* 首页品类筛选条：一行横滑，绝不换行占两行高度。
+   默认只勾一部分品类（主食/小吃/饮品），所以这里天然会出现"有的亮有的暗"，
+   未选中就保持 .pill 的静默态，不要额外灰掉——一屏里同时读到"有哪些类"和"选了哪些"。 */
+.cat-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+  padding-block: var(--sp-1);
+  /* 横向滚动自带裁剪，阴影留白靠 padding-inline，别让首尾胶囊的选中阴影贴边被切 */
+  padding-inline: var(--sp-1);
+  margin-inline: calc(-1 * var(--sp-1));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cat-bar::-webkit-scrollbar { display: none; }
+.cat-bar[hidden] { display: none; }
+
+.cat-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  white-space: nowrap;
+}
+/* 品类后面的数量用小一号等宽数字，避免和胶囊本体抢注意力 */
+.cat-chip em {
+  font-family: var(--ff-n);
+  font-style: normal;
+  font-size: var(--fs-0);
+  font-weight: var(--fw-r);
+  letter-spacing: 0;
+  color: var(--tx-3);
+}
+.cat-chip[aria-pressed="true"] em { color: var(--ac-ink); opacity: .7; }
+
+/* 一个品类都没勾时的空态：说清局面 + 一个回全部的出口，别让它看起来像加载失败 */
+.cat-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+.cat-empty b { font-size: var(--fs-3); color: var(--tx); }
+.cat-empty span { font-size: var(--fs-2); color: var(--tx-3); }
+
 /* ==========================================================================
    5 · 统一卡片组件 .rcard（无任何左侧小竖条！）
    ========================================================================== */
@@ -1559,7 +1608,7 @@ button { cursor: pointer; }
 }
 
 /* ==========================================================================
-   8 · 取餐码页（主角 · 10 秒选择 / 20 秒自定义 + 永不划线鲜活凭证）
+   8 · 取餐码页（主角 · 10 秒选择 / 30 秒自定义 + 永不划线鲜活凭证）
    ========================================================================== */
 
 /* 取餐码页：正常屏幕一屏装下（不滚）；只有屏幕太矮、内容真的放不下时才允许滚，
@@ -1809,30 +1858,25 @@ button { cursor: pointer; }
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
-  padding: var(--sp-4) var(--sp-3);
+  /* 面（透明底 + 常显虚线底边）统一在第 19 节；这里只定字号与对齐。
+     别再用强调色粗框——那是"主按钮"的语言，不是输入框的。 */
+  padding: var(--sp-2) var(--sp-3);
   /* 输入框用无衬线数字，不用 --ff-d：默认主题的标题字体已是宋体，
      宋体数字不等宽，4 位码输入时字符会左右微移。展示用的 .code-digits
      走的是 --ff-n，本来就没这个问题。 */
   font-family: var(--ff-n);
-  font-size: clamp(30px, 11vw, var(--fs-11));
-  font-weight: var(--fw-x);
-  letter-spacing: .18em;
-  text-indent: .18em;
+  font-size: var(--fs-7);
+  font-weight: var(--fw-b);
+  letter-spacing: .14em;
+  text-indent: .14em;
   text-transform: uppercase;
   text-align: center;
-  color: var(--ac);
-  background: var(--sf-2);
-  border: var(--sz-thick) solid var(--ac);
-  border-radius: var(--r-1);
-}
-.claim-code-input:focus {
-  outline: none;
-  background: var(--sf);
+  color: var(--tx);
 }
 .claim-code-input::placeholder {
   font-family: var(--ff);
-  font-size: var(--fs-4);
-  font-weight: var(--fw-m);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-r);
   letter-spacing: .04em;
   text-indent: 0;
   color: var(--tx-3);
@@ -1956,22 +2000,15 @@ button { cursor: pointer; }
   text-align: start;
 }
 .code-order-mini {
-  /* 位置微调：卡内不留左右外边距，其余全部沿用付款页的 .order-mini */
-  margin: 0;
+  /* 位置微调：卡内不留左右外边距，其余全部沿用付款页的 .order-mini。
+     上边距自己给：卡里那句提示删掉后，不补这一档就和取餐时间条贴死了。 */
+  margin: var(--sp-4) 0 0;
 }
 .code-reminder-bar {
   margin-block-start: var(--sp-3);
   display: flex;
   justify-content: center;
   gap: var(--sp-3);
-}
-.code-save-tip {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-1);
-  font-weight: var(--fw-r);
-  color: var(--tx-3);
-  line-height: 1.4;
-  text-align: center;
 }
 
 .code-label {
@@ -2569,15 +2606,6 @@ button { cursor: pointer; }
   text-align: center;
   text-transform: uppercase;
   color: var(--tx);
-  background: var(--sf-2);
-  border: var(--ln-w) dashed var(--ln);
-  border-radius: var(--r-1);
-}
-.verify-direct-input:focus {
-  outline: none;
-  border-style: solid;
-  border-color: var(--ac);
-  background: var(--sf);
 }
 
 .kp {
@@ -3070,15 +3098,7 @@ button { cursor: pointer; }
   font-family: var(--ff);
   font-size: var(--fs-3);
   color: var(--tx);
-  background: var(--sf-2);
-  border: var(--ln-w) solid transparent;
-  border-radius: var(--r-1);
-  transition: border-color var(--d-1) var(--e-1), background-color var(--d-1) var(--e-1);
-}
-.text-input:focus {
-  outline: none;
-  border-color: var(--ac);
-  background: var(--sf);
+  /* 面（底色 / 底边 / 圆角）统一在第 19 节「可编辑输入框」里，这里只管尺寸与字体 */
 }
 
 .menu-manage-list {
@@ -3123,10 +3143,7 @@ button { cursor: pointer; }
   padding: 1px var(--sp-1);
   font: inherit;
   color: var(--tx);
-  background: transparent;
-  border: 0;
-  border-block-end: var(--ln-w) dashed transparent;
-  border-radius: 0;
+  /* 面统一在第 19 节：透明底 + 常显虚线底边 */
 }
 .mm-name,
 .mm-sub,
@@ -3144,14 +3161,6 @@ button { cursor: pointer; }
 .mm-sub {
   font-size: var(--fs-1);
   color: var(--tx-3);
-}
-.mm-name:hover,
-.mm-sub:hover { border-block-end-color: var(--ln); }
-.mm-name:focus,
-.mm-sub:focus {
-  outline: none;
-  background: var(--sf);
-  border-block-end-color: var(--ac);
 }
 .mm-tagrow {
   display: flex;
@@ -3230,15 +3239,6 @@ body.is-dragging-item .drag-handle { cursor: grabbing; }
   font-weight: var(--fw-b);
   text-align: end;
   color: var(--tx);
-  background: var(--sf-2);
-  border: var(--ln-w) solid transparent;
-  border-radius: var(--r-1);
-}
-.price-mini-input:focus,
-.tag-mini-input:focus {
-  outline: none;
-  background: var(--sf);
-  border-color: var(--ac);
 }
 .tag-mini-input {
   width: 96px;
@@ -3246,22 +3246,34 @@ body.is-dragging-item .drag-handle { cursor: grabbing; }
   font-family: var(--ff);
   font-size: var(--fs-2);
   color: var(--tx);
-  background: var(--sf-2);
-  border: var(--ln-w) solid transparent;
-  border-radius: var(--r-1);
-}
-.tag-mini-input:focus {
-  outline: none;
-  background: var(--sf);
-  border-color: var(--ac);
 }
 .manage-add-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 70px 80px auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 60px 70px 78px auto auto;
   gap: var(--sp-2);
   padding-block-start: var(--sp-2);
   border-block-start: var(--ln-w) solid var(--ln);
   align-items: center;
+}
+
+/* 首页默认品类：管理卡里的一行设置，复用同一套胶囊，不另造控件 */
+.cat-default-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding-block: var(--sp-1) var(--sp-2);
+}
+
+/* 新增商品与单行商品管理里的品类选择：跟标签输入同一副皮，宽度让给内容 */
+.cat-select {
+  min-width: 0;
+  padding-inline: var(--sp-2);
+}
+.mm-cat {
+  width: auto;
+  min-width: 62px;
 }
 
 /* 拖拽排序把手：只有最左侧这一条能拖，避免和输入框抢手势 */
@@ -3358,9 +3370,6 @@ body.is-dragging-item .drag-handle { cursor: grabbing; }
   font-family: var(--ff-n);
   font-size: var(--fs-2);
   font-weight: var(--fw-b);
-  background: var(--sf-2);
-  border: var(--ln-w) solid var(--ln);
-  border-radius: var(--r-1);
 }
 
 .kpi-grid {
@@ -3440,14 +3449,6 @@ body.is-dragging-item .drag-handle { cursor: grabbing; }
   font-size: var(--fs-4);
   font-weight: var(--fw-b);
   text-align: end;
-  background: var(--sf-2);
-  border: var(--ln-w) solid var(--ln);
-  border-radius: var(--r-1);
-}
-.recon-input:focus {
-  outline: none;
-  border-color: var(--ac);
-  background: var(--sf);
 }
 
 #salesRankList {
@@ -3981,4 +3982,77 @@ body.bare .tablet {
 }
 .standby-order-btn:hover {
   background: color-mix(in oklab, var(--ac-soft) 55%, var(--sf));
+}
+
+/* ==========================================================================
+   19 · 可编辑输入框（全站唯一一副皮）
+   ==========================================================================
+   规则只有一条：**能打字的地方，都带一条常显的虚线底边**。
+
+   为什么是虚线而不是灰底方块：灰底方框在视觉上是"展示框"，跟旁边不可点的
+   信息块长得一样；一条虚线底边才是在说"这里可以改"。所以它必须常显——
+   触摸屏没有 hover，靠悬停才出现的下划线等于没有提示。
+
+   聚焦只做两件事：虚线变实线、转强调色。不改底色、不改尺寸，
+   避免聚焦时整行跳动（这是内联编辑最容易翻车的地方）。
+   ========================================================================== */
+.text-input,
+.tag-mini-input,
+.price-mini-input,
+.mm-name,
+.mm-sub,
+.recon-input,
+.recon-select,
+.claim-code-input,
+.verify-direct-input {
+  background: transparent;
+  border: 0;
+  /* 底边一律拆成三条长属性写：`border-block-end` 简写里带 var() 时，
+     浏览器会把它挂成 pending substitution，后面同属性的覆盖在部分版本里
+     读不到最终值（调试时表现为"怎么改颜色都是灰的"）。拆开就没有歧义。 */
+  border-block-end-width: var(--ln-w);
+  border-block-end-style: dashed;
+  border-block-end-color: var(--ln);
+  border-radius: 0;
+  /* 不给底边加过渡：虚线→实线本来就是瞬时判断，加过渡只会让"聚焦了没有"变糊，
+     而且无头浏览器（虚拟时间不推帧）里过渡会一直停在起点，验收时容易误判 */
+  transition: none;
+}
+
+/* 悬停：只是加深一点点，别闪成强调色——强调色留给聚焦 */
+.text-input:hover,
+.tag-mini-input:hover,
+.price-mini-input:hover,
+.mm-name:hover,
+.mm-sub:hover,
+.recon-input:hover,
+.recon-select:hover,
+.claim-code-input:hover,
+.verify-direct-input:hover {
+  border-block-end-color: var(--tx-3);
+}
+
+.text-input:focus,
+.tag-mini-input:focus,
+.price-mini-input:focus,
+.mm-name:focus,
+.mm-sub:focus,
+.recon-input:focus,
+.recon-select:focus,
+.claim-code-input:focus,
+.verify-direct-input:focus {
+  outline: none;
+  background: transparent;
+  border-block-end-width: var(--ln-w);
+  border-block-end-style: solid;
+  border-block-end-color: var(--ac);
+  border-radius: 0;
+}
+
+/* 拖拽排序时的浮动副本只是"影子"，不是可改的东西，别带那条虚线 */
+.mm-ghost input,
+.mm-ghost .mm-name,
+.mm-ghost .mm-sub {
+  background: transparent;
+  border-block-end-color: transparent;
 }
