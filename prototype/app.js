@@ -333,6 +333,7 @@
   var state = {
     skin: pick(q.get('skin'), SKIN_IDS, 'default'),
     screen: pick(q.get('screen'), SCREEN_IDS, 'home'),
+    deviceMode: pick(q.get('device'), ['auto', 'phone', 'tablet'], 'auto'),
     demo: pick(q.get('demo'), ['small', 'full'], 'full'),
     /* 演示起点：挑三样就够，不把关东煮、手抓饼这类先塞进去 */
     cart: { manghe: 1, kaochang: 1 },
@@ -493,6 +494,31 @@
     });
   }
 
+  function resolvedDevice(id) {
+    return state.deviceMode === 'auto'
+      ? (TABLET_SCREENS[id] ? 'tablet' : 'phone')
+      : state.deviceMode;
+  }
+
+  function syncDevicePills() {
+    [].forEach.call(document.querySelectorAll('[data-device]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.device === state.deviceMode));
+    });
+  }
+
+  function setDeviceMode(mode) {
+    state.deviceMode = mode;
+    syncDevicePills();
+    if (gal.open) {
+      broadcastScreen(state.screen);
+      updateUrl();
+      return;
+    }
+    document.documentElement.dataset.device = resolvedDevice(state.screen);
+    requestAnimationFrame(refreshAllScrollFades);
+    updateUrl();
+  }
+
   function setScreen(id) {
     if (gal.open) {
       state.screen = id;
@@ -516,10 +542,12 @@
     });
 
     syncScreenPills();
+    syncDevicePills();
 
     var isTablet = !!TABLET_SCREENS[id];
     phone.hidden = isTablet;
     tablet.hidden = !isTablet;
+    document.documentElement.dataset.device = resolvedDevice(id);
     /* 购物车三层只在首页出现 */
     phone.dataset.screen = id;
 
@@ -559,6 +587,7 @@
     if (q.get('bare')) return;
     try {
       history.replaceState(null, '', '?skin=' + state.skin + '&screen=' + state.screen +
+        (state.deviceMode !== 'auto' ? '&device=' + state.deviceMode : '') +
         (state.demo === 'small' ? '&demo=small' : ''));
     } catch (e) {}
   }
@@ -1511,12 +1540,6 @@
       return o.status === 'pending_pickup' && !!o.code;
     }));
 
-    var slots = '';
-    for (var i = 0; i < 4; i++) {
-      var ch = state.verifyInput[i] || '';
-      slots += '<span class="standby-slot' + (ch ? ' is-on' : '') + '">' + (ch || '·') + '</span>';
-    }
-
     var listHtml = pending.length === 0
       ? '<div style="font-size:var(--fs-2);color:var(--tx-3);padding:var(--sp-3) 0">当前没有待取订单</div>'
       : pending.map(function (o) {
@@ -1532,7 +1555,6 @@
 
     return '<div class="verdict-standby">' +
       '<div class="standby-hero">' +
-        '<div class="standby-slots">' + slots + '</div>' +
         '<div class="standby-copy">' +
           '<b>等待输入 4 位取餐码</b>' +
           '<span>左侧键盘输码，或在下面直接打名字 · 也可点右侧待取单直接调出</span>' +
@@ -3313,7 +3335,7 @@
   function broadcastScreen(screen) {
     gal.screen = screen;
 
-    var mode = TABLET_SCREENS[screen] ? 'tablet' : 'phone';
+    var mode = resolvedDevice(screen);
     if (gallery.dataset.galMode !== mode) gallery.dataset.galMode = mode;
 
     gal.seq += 1;
@@ -3420,6 +3442,14 @@
     });
   });
   syncDemoPills();
+
+  [].forEach.call(document.querySelectorAll('[data-device]'), function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.device === state.deviceMode) return;
+      setDeviceMode(b.dataset.device);
+    });
+  });
+  syncDevicePills();
   state.cart = demoCart(state.demo);
 
   /* 新增商品的品类下拉：选项与 CATS 同源，默认落到主食 */

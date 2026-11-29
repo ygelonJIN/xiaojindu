@@ -50,6 +50,13 @@ window.addEventListener('load', function () {
     <button class="pill" type="button" data-demo="full" aria-pressed="true">20 种</button>
   </div>
 
+  <div class="tb-group" id="deviceMode">
+    <i>设备</i>
+    <button class="pill" type="button" data-device="auto" aria-pressed="true">自动</button>
+    <button class="pill" type="button" data-device="phone" aria-pressed="false">手机</button>
+    <button class="pill" type="button" data-device="tablet" aria-pressed="false">平板</button>
+  </div>
+
   <div class="spacer"></div>
 
   <div class="tb-group">
@@ -64,6 +71,7 @@ window.addEventListener('load', function () {
 <main class="stage" id="stage">
 
   <!-- ==================== 手机：学生端 ==================== -->
+  <div class="phone-frame">
   <div class="phone" id="phone">
     <div class="sbar">
       <span>16:42</span>
@@ -484,6 +492,7 @@ window.addEventListener('load', function () {
         </button>
       </nav>
     </div>
+  </div>
   </div>
 
   <!-- ==================== 平板：摊主端（5 模块全高 + 全滚动渐隐） ==================== -->
