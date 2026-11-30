@@ -72,8 +72,9 @@ window.addEventListener('load', function () {
       if (ov && ov !== 'visible') {
         var r = p.getBoundingClientRect();
         var cs = getComputedStyle(p);
-        var bL = parseFloat(cs.borderLeftWidth) || 0;
-        var bR = parseFloat(cs.borderRightWidth) || 0;
+        var pScale = p.offsetWidth > 0 ? r.width / p.offsetWidth : 1;
+        var bL = (parseFloat(cs.borderLeftWidth) || 0) * pScale;
+        var bR = (parseFloat(cs.borderRightWidth) || 0) * pScale;
         /* 只比水平方向：垂直方向的"超出"多半是滚动内容，不是裁切。
            安全边界 = 容器的 padding box 外沿（border box 减边框宽度）。
            内边距是容器内部空间，阴影落在内边距里是安全的，不该报。 */
@@ -97,6 +98,7 @@ window.addEventListener('load', function () {
     if (ext <= 0) return;
     var box = el.getBoundingClientRect();
     if (!box.width || !box.height) return;
+    if (el.offsetWidth > 0) ext *= box.width / el.offsetWidth;
     var c = findClipper(el, box, ext);
     if (c) {
       hits.push({

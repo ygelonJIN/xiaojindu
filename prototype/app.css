@@ -107,6 +107,26 @@ button { cursor: pointer; }
   border-color: var(--ac);
   box-shadow: var(--sh-ac);
 }
+.tb-size-input {
+  width: 58px;
+  padding: 2px var(--sp-1);
+  border: var(--ln-w) solid var(--ln);
+  border-radius: var(--r-tag);
+  background: var(--sf);
+  color: var(--tx);
+  font-family: var(--ff-n);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.tb-size-input:focus {
+  outline: none;
+  border-color: var(--ac);
+}
+.tb-size-x {
+  font-size: var(--fs-1);
+  color: var(--tx-3);
+}
 
 .spacer { flex: 1 1 0; min-width: 0; }
 
@@ -117,8 +137,12 @@ button { cursor: pointer; }
 .stage {
   display: grid;
   place-items: center;
-  padding: clamp(var(--sp-4), 2vh, var(--sp-8)) var(--sp-4);
+  padding: clamp(14px, 2.5vmin, 24px);
   min-height: calc(100dvh - 58px);
+}
+body.bare .stage {
+  padding: 0;
+  min-height: 100dvh;
 }
 
 .phone,
@@ -136,14 +160,19 @@ button { cursor: pointer; }
 }
 
 .phone-frame {
-  width: min(calc(var(--sz-phone-w) + var(--sp-4) * 2), 100%);
-  height: min(calc(var(--sz-phone-h) + var(--sp-4) * 2), calc(100dvh - 92px));
-  min-height: 360px;
+  --nat-w: calc(var(--sz-phone-w) + var(--sp-4) * 2);
+  --nat-h: calc(var(--sz-phone-h) + var(--sp-4) * 2);
+  width: var(--nat-w);
+  height: var(--nat-h);
   padding: var(--sp-4);
   background: var(--sf-inv);
   border: var(--ln-w) solid color-mix(in oklch, var(--tx) 18%, transparent);
   border-radius: calc(var(--shell-r) + var(--sp-4));
   box-shadow: var(--sh-3), var(--sh-shell);
+  transform: scale(var(--frame-scale, 1));
+  transform-origin: center center;
+  margin-block: calc(var(--nat-h) * (var(--frame-scale, 1) - 1) / 2);
+  margin-inline: calc(var(--nat-w) * (var(--frame-scale, 1) - 1) / 2);
 }
 .phone-frame:has(> #phone[hidden]) { display: none; }
 
@@ -158,25 +187,30 @@ button { cursor: pointer; }
 }
 
 .tablet {
-  width: min(var(--sz-tablet-w), 96vw);
-  height: min(var(--sz-tablet-h), calc(100dvh - 92px));
-  min-height: 360px;
+  --nat-w: var(--sz-tablet-w);
+  --nat-h: var(--sz-tablet-h);
+  width: var(--nat-w);
+  height: var(--nat-h);
   border: var(--sp-4) solid var(--sf-inv);
   border-radius: calc(var(--r-3) + var(--sp-3) + var(--sp-4));
   container-type: inline-size;
+  transform: scale(var(--frame-scale, 1));
+  transform-origin: center center;
+  margin-block: calc(var(--nat-h) * (var(--frame-scale, 1) - 1) / 2);
+  margin-inline: calc(var(--nat-w) * (var(--frame-scale, 1) - 1) / 2);
 }
 
 html[data-device="tablet"] .phone-frame {
-  width: min(var(--sz-tablet-w), 96vw);
-  height: min(var(--sz-tablet-h), calc(100dvh - 92px));
+  --nat-w: var(--sz-tablet-w);
+  --nat-h: var(--sz-tablet-h);
   border-radius: calc(var(--r-3) + var(--sp-3) + var(--sp-4));
 }
 html[data-device="tablet"] .phone {
   border-radius: calc(var(--r-3) + var(--sp-3));
 }
 html[data-device="phone"] .tablet {
-  width: min(calc(var(--sz-phone-w) + var(--sp-4) * 2), 100%);
-  height: min(calc(var(--sz-phone-h) + var(--sp-4) * 2), calc(100dvh - 92px));
+  --nat-w: calc(var(--sz-phone-w) + var(--sp-4) * 2);
+  --nat-h: calc(var(--sz-phone-h) + var(--sp-4) * 2);
   border: var(--sp-4) solid var(--sf-inv);
   border-radius: calc(var(--shell-r) + var(--sp-4));
 }
@@ -190,34 +224,7 @@ html[data-device="phone"] .tablet {
   .tb-group { gap: var(--sp-1); }
   .tb-group > i { white-space: nowrap; }
   .topbar .pill { padding: var(--sp-0) var(--sp-3); font-size: var(--fs-1); }
-  .stage { padding: var(--sp-2); min-height: 0; }
-  .tablet {
-    width: 100%;
-    height: calc(100dvh - 110px);
-    min-height: 360px;
-    border-width: var(--sp-2);
-    border-radius: calc(var(--r-2) + var(--sp-2));
-  }
-}
-
-@media (max-width: 480px) {
-  .stage { padding: var(--sp-2); }
-  .phone-frame,
-  html[data-device="tablet"] .phone-frame {
-    width: 100%;
-    height: calc(100dvh - 110px);
-    min-height: 360px;
-    padding: var(--sp-2);
-    border-radius: calc(var(--shell-r) + var(--sp-2));
-  }
-  .tablet,
-  html[data-device="phone"] .tablet {
-    width: 100%;
-    height: calc(100dvh - 110px);
-    min-height: 360px;
-    border-width: var(--sp-2);
-    border-radius: calc(var(--shell-r) + var(--sp-2));
-  }
+  .stage { min-height: calc(100dvh - 48px); }
 }
 
 .awning-bar {

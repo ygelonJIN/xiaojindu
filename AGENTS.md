@@ -14,7 +14,7 @@
 - 校门口摆摊的线上点单、付款、取餐码系统，H5 载体，1–2 人运营，单场 80 单。
 - 本期范围：**只做点单 + 付款 + 取餐**，玩法与预点单暂缓。
 - `需求文档.md` 是唯一需求来源：只写做什么，不写怎么实现。改需求只改这一份，不要在多处复制结论。
-- 本目录本身就是一个 Git 仓库，个人仓库，远端 `git@github.com:ygelonJIN/xiaojindu.git`，当前只有 `main` 分支。
+- 本目录本身就是一个 Git 仓库，个人仓库，远端 `git@github.com:ygelonJIN/xiaojindu.git`，当前只有 `main` 分支。`prototype/` 已开启 GitHub Pages（push `main` 自动部署，演示地址 `https://ygelonjin.github.io/xiaojindu/prototype/`）。
 
 ## 目录
 

@@ -399,6 +399,10 @@
     payNote: '',
     wishTab: 'mine',
     trialVoted: {},
+    customSizes: {
+      phone:  { w: 392, h: 812 },
+      tablet: { w: 1060, h: 790 }
+    },
     whoMsg: '',
     /* 我的订单页的登录草稿 */
     findDraft: { name: '', pin: '' },
@@ -559,8 +563,50 @@
       return;
     }
     document.documentElement.dataset.device = resolvedDevice(state.screen);
+    syncSizeInputs();
+    fitStageFrame();
     requestAnimationFrame(refreshAllScrollFades);
     updateUrl();
+  }
+
+  function applyCustomSizes() {
+    var p = state.customSizes.phone;
+    var t = state.customSizes.tablet;
+    root.style.setProperty('--sz-phone-w', p.w + 'px');
+    root.style.setProperty('--sz-phone-h', p.h + 'px');
+    root.style.setProperty('--sz-tablet-w', t.w + 'px');
+    root.style.setProperty('--sz-tablet-h', t.h + 'px');
+  }
+
+  function syncSizeInputs() {
+    var wEl = document.getElementById('sizeWInput');
+    var hEl = document.getElementById('sizeHInput');
+    if (!wEl || !hEl) return;
+    var dev = resolvedDevice(state.screen);
+    var sz = state.customSizes[dev];
+    if (document.activeElement !== wEl) wEl.value = sz.w;
+    if (document.activeElement !== hEl) hEl.value = sz.h;
+  }
+
+  function fitStageFrame() {
+    if (!stageEl) return;
+    if (document.body.classList.contains('bare') || gal.open) {
+      stageEl.style.setProperty('--frame-scale', '1');
+      return;
+    }
+    var dev = resolvedDevice(state.screen);
+    var sz = state.customSizes[dev];
+    var natW = dev === 'phone' ? (sz.w + 20) : sz.w;
+    var natH = dev === 'phone' ? (sz.h + 20) : sz.h;
+    var topbarEl = document.querySelector('.topbar');
+    var topbarH = topbarEl ? topbarEl.offsetHeight : 0;
+    var cs = getComputedStyle(stageEl);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    var availW = Math.max(200, document.documentElement.clientWidth - padX);
+    var availH = Math.max(200, document.documentElement.clientHeight - topbarH - padY);
+    var scale = Math.max(0.25, Math.min(1, availW / natW, availH / natH));
+    stageEl.style.setProperty('--frame-scale', scale.toFixed(4));
   }
 
   function setScreen(id) {
@@ -592,6 +638,8 @@
     phone.hidden = isTablet;
     tablet.hidden = !isTablet;
     document.documentElement.dataset.device = resolvedDevice(id);
+    syncSizeInputs();
+    fitStageFrame();
     /* 购物车三层只在首页出现 */
     phone.dataset.screen = id;
 
@@ -3816,6 +3864,36 @@
   document.getElementById('findEditBtn').addEventListener('click', function () {
     openWhoSheet('edit');
   });
+
+  /* ---------- 设备宽高手动调节 & 窗口自适应缩放 ---------- */
+  function handleSizeChange() {
+    var wEl = document.getElementById('sizeWInput');
+    var hEl = document.getElementById('sizeHInput');
+    if (!wEl || !hEl) return;
+    var dev = resolvedDevice(state.screen);
+    var w = Math.max(280, Math.min(1600, Number(wEl.value) || state.customSizes[dev].w));
+    var h = Math.max(360, Math.min(1400, Number(hEl.value) || state.customSizes[dev].h));
+    state.customSizes[dev] = { w: w, h: h };
+    applyCustomSizes();
+    fitStageFrame();
+    requestAnimationFrame(refreshAllScrollFades);
+  }
+  var sizeWEl = document.getElementById('sizeWInput');
+  var sizeHEl = document.getElementById('sizeHInput');
+  if (sizeWEl) sizeWEl.addEventListener('change', handleSizeChange);
+  if (sizeHEl) sizeHEl.addEventListener('change', handleSizeChange);
+  var sizeResetEl = document.getElementById('sizeResetBtn');
+  if (sizeResetEl) {
+    sizeResetEl.addEventListener('click', function () {
+      var dev = resolvedDevice(state.screen);
+      state.customSizes[dev] = dev === 'phone' ? { w: 392, h: 812 } : { w: 1060, h: 790 };
+      applyCustomSizes();
+      syncSizeInputs();
+      fitStageFrame();
+      requestAnimationFrame(refreshAllScrollFades);
+    });
+  }
+  window.addEventListener('resize', fitStageFrame);
 
   /* ---------- 付款备注 & 玩法互动 ---------- */
   var payNoteEl = document.getElementById('payNoteInput');

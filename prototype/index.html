@@ -57,6 +57,14 @@ window.addEventListener('load', function () {
     <button class="pill" type="button" data-device="tablet" aria-pressed="false">平板</button>
   </div>
 
+  <div class="tb-group" id="deviceSizeGroup">
+    <i>尺寸</i>
+    <input class="tb-size-input" id="sizeWInput" type="number" min="280" max="1600" step="10" aria-label="设备宽度">
+    <span class="tb-size-x">×</span>
+    <input class="tb-size-input" id="sizeHInput" type="number" min="360" max="1400" step="10" aria-label="设备高度">
+    <button class="pill" id="sizeResetBtn" type="button" title="恢复当前设备默认尺寸">重置</button>
+  </div>
+
   <div class="spacer"></div>
 
   <div class="tb-group">
