@@ -107,7 +107,7 @@
       orders: [
         {
           id: 'ORD-27', seq: 27, code: '3742', isCustomCode: false, etaMode: 'custom',
-          eta: '17:30', etaMin: 1050,
+          date: '11月27日', eta: '17:30', etaMin: 1050,
           status: 'pending_pickup', time: '16:39', total: 14,
           items: [
             { id: 'kaochang', name: '烤肠', qty: 2, price: 3 },
@@ -117,7 +117,7 @@
         },
         {
           id: 'ORD-26', seq: 26, code: 'LOVE', isCustomCode: true, etaMode: 'now',
-          eta: '16:44', etaMin: 1004,
+          date: '11月27日', eta: '16:44', etaMin: 1004,
           status: 'pending_pickup', time: '16:37', total: 14,
           items: [
             { id: 'manghe', name: '今日小金肚盲盒', qty: 1, price: 9, isMystery: true },
@@ -127,7 +127,7 @@
         },
         {
           id: 'ORD-25', seq: 25, code: '8061', isCustomCode: false, etaMode: 'now',
-          eta: '16:47', etaMin: 1007,
+          date: '11月27日', eta: '16:47', etaMin: 1007,
           status: 'pending_pickup', time: '16:35', total: 20,
           items: [
             { id: 'roujiamo', name: '肉夹馍', qty: 2, price: 10 }
@@ -136,7 +136,7 @@
         },
         {
           id: 'ORD-28', seq: 28, code: '9157', isCustomCode: false, etaMode: 'custom',
-          eta: '18:40', etaMin: 1120,
+          date: '11月27日', eta: '18:40', etaMin: 1120,
           status: 'pending_pickup', time: '16:52', total: 48,
           items: [
             { id: 'kaolengmian', name: '烤冷面', qty: 2, price: 8 },
@@ -150,13 +150,13 @@
           slip: '这么多，是给整间宿舍带的吧。'
         },
         {
-          id: 'ORD-24', seq: 24, code: '', etaMode: 'custom', eta: '18:10', etaMin: 1090,
+          id: 'ORD-24', seq: 24, code: '', etaMode: 'custom', date: '11月26日', eta: '18:10', etaMin: 1090,
           status: 'pending_pay', time: '16:33', total: 10,
           items: [{ id: 'guandong', name: '关东煮', qty: 5, price: 2 }]
         },
         {
           id: 'ORD-23', seq: 23, code: '4802', isCustomCode: false, etaMode: 'now',
-          eta: '16:28', etaMin: 988,
+          date: '11月25日', eta: '16:28', etaMin: 988,
           status: 'completed', time: '16:28', total: 11,
           items: [
             { id: 'kaochang', name: '烤肠', qty: 1, price: 3 },
@@ -165,7 +165,7 @@
         },
         {
           id: 'ORD-22', seq: 22, code: '3617', isCustomCode: false, etaMode: 'now',
-          eta: '16:21', etaMin: 981,
+          date: '11月24日', eta: '16:21', etaMin: 981,
           status: 'completed', time: '16:21', total: 12,
           items: [{ id: 'bingfen', name: '红糖冰粉', qty: 2, price: 6 }]
         }
@@ -242,6 +242,18 @@
       { name: '刚来的新同学', pin: '0000', createdAt: '2026-11-27' }
     ];
     s.retiredNames = [];
+    s.dailySecret = '对老板说「小金肚不饿」，送一根脆皮肠';
+    s.trials = [
+      { id: 'tr-1', name: '芝士火鸡面烤冷面', desc: '双倍芝士拉丝 + 甜辣火鸡酱', count: 24, target: 30 },
+      { id: 'tr-2', name: '芋泥波波红糖冰粉', desc: '手搓冰粉配厚芋泥与小圆子', count: 19, target: 30 },
+      { id: 'tr-3', name: '咸蛋黄肉松手抓饼', desc: '流沙蛋黄酱 + 酥脆肉松', count: 14, target: 30 },
+      { id: 'tr-4', name: '脆皮年糕串', desc: '外脆里糯，刷秘制甜辣蒜蓉酱', count: 11, target: 30 }
+    ];
+    s.wishes = [
+      { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'planned', isMine: false },
+      { id: 'w-2', author: '芋泥啵啵', text: '希望烤冷面可以加玉米粒和火腿双拼！', status: 'public', isMine: false },
+      { id: 'w-3', author: '嘎嘣脆鸡排', text: '求多备一点红糖冰粉，每次七点去就卖完了', status: 'pending', isMine: false }
+    ];
     /* 演示账号要能一次看全四种形态：待取、待付款、已取、以及一个 7 样的长单（会折成三行 + 省略号）。
        所以把这几单集中挂给「多汁烤肠侠」；第五位「刚来的新同学」故意留零单。 */
     var demoOwnerById = {
@@ -290,6 +302,22 @@
         ];
       }
       if (!Array.isArray(parsed.retiredNames)) parsed.retiredNames = [];
+      if (typeof parsed.dailySecret !== 'string') parsed.dailySecret = '对老板说「小金肚不饿」，送一根脆皮肠';
+      if (!Array.isArray(parsed.trials)) {
+        parsed.trials = [
+          { id: 'tr-1', name: '芝士火鸡面烤冷面', desc: '双倍芝士拉丝 + 甜辣火鸡酱', count: 24, target: 30 },
+          { id: 'tr-2', name: '芋泥波波红糖冰粉', desc: '手搓冰粉配厚芋泥与小圆子', count: 19, target: 30 },
+          { id: 'tr-3', name: '咸蛋黄肉松手抓饼', desc: '流沙蛋黄酱 + 酥脆肉松', count: 14, target: 30 },
+          { id: 'tr-4', name: '脆皮年糕串', desc: '外脆里糯，刷秘制甜辣蒜蓉酱', count: 11, target: 30 }
+        ];
+      }
+      if (!Array.isArray(parsed.wishes)) {
+        parsed.wishes = [
+          { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'planned', isMine: false },
+          { id: 'w-2', author: '芋泥啵啵', text: '希望烤冷面可以加玉米粒和火腿双拼！', status: 'public', isMine: false },
+          { id: 'w-3', author: '嘎嘣脆鸡排', text: '求多备一点红糖冰粉，每次七点去就卖完了', status: 'pending', isMine: false }
+        ];
+      }
       (parsed.orders || []).forEach(function (o, i) {
         if (!o.slip) o.slip = rollOrderSlip(o.seq || 1);
         if (!o.etaMode) o.etaMode = 'now';
@@ -301,6 +329,10 @@
           };
           var owners = ['麻辣小土豆', '嘎嘣脆鸡排', '芋泥啵啵'];
           o.personName = byId[o.id] || owners[i % owners.length];
+        }
+        if (!o.date) {
+          var fallbackDates = { 'ORD-24': '11月26日', 'ORD-23': '11月25日', 'ORD-22': '11月24日' };
+          o.date = fallbackDates[o.id] || '11月27日';
         }
         normalizeOrderEta(o);
       });
@@ -363,6 +395,8 @@
     /* 商品详情抽屉：null 表示关着 */
     pdId: null,
     odId: null,
+    payNote: '',
+    trialVoted: {},
     whoMsg: '',
     /* 我的订单页的登录草稿 */
     findDraft: { name: '', pin: '' },
@@ -1513,8 +1547,10 @@
         actHtml = '<span class="qstatus is-done">已完成</span>';
       }
 
-      /* 队列里盲盒就是一件普通商品，不再额外挂提示条 */
-      var hintsHtml = '';
+      /* 队列里盲盒就是一件普通商品，不再额外挂提示条；有口味备注则高亮一行 */
+      var hintsHtml = o.note
+        ? '<div class="qnote">备注：' + escapeAttr(o.note) + '</div>'
+        : '';
 
       return '<div class="qrow' + (o.status === 'completed' ? ' is-done' : '') + '">' +
         codeHtml +
@@ -1674,6 +1710,7 @@
           '</div>' +
           '<div class="verdict-stamp">✓ 核验成功 · 已给货</div>' +
           '<div class="verdict-items-list">' + itemsRows + '</div>' +
+          (matched.note ? '<div class="verdict-note">备注：' + escapeAttr(matched.note) + '</div>' : '') +
           verifyHintsHtml +
         '</div>' +
         '<button class="ghost" type="button" data-verify-next style="margin:0;width:100%;padding:var(--sp-4);font-weight:var(--fw-b)">' +
@@ -1715,6 +1752,7 @@
             '<span class="verdict-order-code">' + matched.code + '</span>' +
           '</div>' +
           '<div class="verdict-items-list">' + itemsRows + '</div>' +
+          (matched.note ? '<div class="verdict-note">备注：' + escapeAttr(matched.note) + '</div>' : '') +
           verifyHintsHtml +
         '</div>' +
         '<button class="cta" type="button" data-verify-confirm="' + matched.id + '" style="margin:0;width:100%;padding:var(--sp-5);font-size:var(--fs-6)">' +
@@ -2068,12 +2106,14 @@
       ? '<div class="od-code is-none">还没出码 · 付款后才有取餐码</div>'
       : '<div class="od-code">' + escapeAttr(o.code || '----') + '</div>';
 
+    var datePrefix = o.date ? o.date + ' ' : '';
     document.getElementById('odBody').innerHTML =
       codeBlock +
       '<div class="od-meta">' +
         '<span>取餐时间 <b>' + escapeAttr(o.eta || '') + '</b></span>' +
-        '<span>' + escapeAttr(o.time || '') + ' 下单</span>' +
+        '<span>' + escapeAttr(datePrefix + (o.time || '')) + ' 下单</span>' +
       '</div>' +
+      (o.note ? '<div class="verdict-note">备注：' + escapeAttr(o.note) + '</div>' : '') +
       '<div class="od-list">' + rows + '</div>' +
       '<div class="od-total"><span>合计</span><b>¥' + Number(o.total || 0).toFixed(2) + '</b></div>' +
       (done ? '<div class="od-stamp">✓ 已取货</div>' : '');
@@ -2258,9 +2298,12 @@
     var pendingCount = orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
     var spent = orders.reduce(function (acc, o) { return acc + Number(o.total || 0); }, 0);
     document.getElementById('findStats').innerHTML =
-      '<div class="find-stat"><b>' + orders.length + '</b><span>总共下单</span></div>' +
-      '<div class="find-stat is-accent"><b>' + pendingCount + '</b><span>待取</span></div>' +
-      '<div class="find-stat"><b>¥' + spent.toFixed(0) + '</b><span>一共花了</span></div>';
+      '<div class="find-stat is-primary is-accent surface surface--flat">' +
+        '<b>' + orders.length + '</b>' +
+        '<span>总共下单</span>' +
+      '</div>' +
+      '<div class="find-stat surface surface--flat"><b>' + pendingCount + '</b><span>待取</span></div>' +
+      '<div class="find-stat surface surface--flat"><b>¥' + spent.toFixed(0) + '</b><span>一共花了</span></div>';
 
     if (!orders.length) {
       list.innerHTML = '<div class="find-empty">这个名字还没有单。<br>回首页点一份？</div>';
@@ -2295,7 +2338,7 @@
       return '<button class="find-order surface' + (done ? ' is-done' : '') + '" type="button" ' +
           'data-order-open="' + o.id + '">' +
         '<div class="find-order-top">' +
-          '<span class="find-order-time">' + escapeAttr(o.eta || o.time || '') + '</span>' +
+          '<span class="find-order-time">' + escapeAttr((o.date ? o.date + ' ' : '') + (o.eta || o.time || '')) + '</span>' +
           '<span class="find-order-amount">¥' + Number(o.total || 0).toFixed(2) + '</span>' +
         '</div>' +
         '<div class="find-order-items">' + lines.join('') + '</div>' +
@@ -2387,6 +2430,109 @@
     renderResetPanel();
   }
 
+  function renderPlay() {
+    var rail = document.getElementById('playTrialRail');
+    var counter = document.getElementById('playTrialCounter');
+    if (rail) {
+      var trials = store.trials || [];
+      if (counter) {
+        counter.textContent = trials.length ? ('共 ' + trials.length + ' 个 · 左右滑动') : '暂无备选';
+      }
+      if (!trials.length) {
+        rail.innerHTML = '<div class="who-hint" style="padding:var(--sp-3) var(--pad)">摊主暂未发起新品投票</div>';
+      } else {
+        rail.innerHTML = trials.map(function (t, idx) {
+          var voted = !!state.trialVoted[t.id];
+          return '<div class="trial-card surface">' +
+            '<div class="trial-top">' +
+              '<div class="trial-head">' +
+                '<div class="trial-name">' + escapeAttr(t.name) + '</div>' +
+                '<span class="trial-idx">' + (idx + 1) + ' / ' + trials.length + '</span>' +
+              '</div>' +
+              '<div class="trial-desc">' + escapeAttr(t.desc) + '</div>' +
+            '</div>' +
+            '<div class="trial-foot">' +
+              '<div class="trial-meta"><span>当前票数</span><span><b>' + t.count + '</b> 人想吃</span></div>' +
+              '<button class="mini-btn trial-btn" type="button" data-trial-vote="' + t.id + '" aria-pressed="' + voted + '">' +
+                (voted ? '已想吃 ✓' : '想吃 +1') +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    var wishList = document.getElementById('playWishList');
+    if (wishList) {
+      var visibleWishes = (store.wishes || []).filter(function (w) {
+        return w.status === 'public' || w.status === 'planned' || w.isMine;
+      });
+      if (!visibleWishes.length) {
+        wishList.innerHTML = '<div class="who-hint">还没有上墙的许愿，写第一条吧</div>';
+      } else {
+        wishList.innerHTML = visibleWishes.map(function (w) {
+          var badge = w.status === 'planned'
+            ? '<span class="rtag">已安排</span>'
+            : (w.status === 'public' ? '<span class="rtag">已上墙</span>' : '<span class="rtag">待上墙</span>');
+          return '<div class="wish-row">' +
+            '<div class="wish-main">' +
+              '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
+              '<div class="wish-author">' + escapeAttr(w.author || '匿名同学') + '</div>' +
+            '</div>' +
+            badge +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    var secretInput = document.getElementById('inputDailySecret');
+    if (secretInput && document.activeElement !== secretInput && secretInput.value !== (store.dailySecret || '')) {
+      secretInput.value = store.dailySecret || '';
+    }
+
+    var ownerWishList = document.getElementById('ownerWishList');
+    if (ownerWishList) {
+      var allWishes = store.wishes || [];
+      ownerWishList.innerHTML = allWishes.length
+        ? allWishes.map(function (w) {
+            var isPub = w.status === 'public' || w.status === 'planned';
+            return '<div class="wish-row">' +
+              '<div class="wish-main">' +
+                '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
+                '<div class="wish-author">' + escapeAttr(w.author || '匿名') + ' · ' +
+                  (w.status === 'planned' ? '已安排' : (w.status === 'public' ? '已上墙' : '待审核')) +
+                '</div>' +
+              '</div>' +
+              '<div class="owner-wish-acts">' +
+                '<button class="mini-btn' + (isPub ? '' : ' go') + '" type="button" data-wish-op="toggle" data-id="' + w.id + '">' +
+                  (isPub ? '撤下' : '上墙') +
+                '</button>' +
+                '<button class="mini-btn" type="button" data-wish-op="plan" data-id="' + w.id + '">' +
+                  (w.status === 'planned' ? '取消安排' : '已安排') +
+                '</button>' +
+              '</div>' +
+            '</div>';
+          }).join('')
+        : '<div class="who-hint">暂无学生许愿</div>';
+    }
+
+    var ownerTrialList = document.getElementById('ownerTrialList');
+    if (ownerTrialList) {
+      var list = store.trials || [];
+      ownerTrialList.innerHTML = list.length
+        ? list.map(function (t, idx) {
+            return '<div class="wish-row">' +
+              '<div class="wish-main">' +
+                '<div class="wish-text">' + (idx + 1) + '. ' + escapeAttr(t.name) + '</div>' +
+                '<div class="wish-author">' + t.count + ' 人想吃 · ' + escapeAttr(t.desc || '') + '</div>' +
+              '</div>' +
+              '<button class="mini-btn" type="button" data-trial-del="' + t.id + '">删除</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="who-hint">暂无投票项</div>';
+    }
+  }
+
   function renderAll() {
     renderStudentHome();
     renderStudentPay();
@@ -2395,6 +2541,7 @@
     renderOrderSheet();
     renderStudentCode();
     renderStudentFind();
+    renderPlay();
     renderWhoSheet();
     renderCodeTabBadge();
     renderOwnerHeader();
@@ -2784,15 +2931,20 @@
       etaDay: state.etaMode === 'custom' ? state.etaDay : 'today',
       etaMin: etaMinutes(),
       status: 'pending_pickup',
+      date: (new Date().getMonth() + 1) + '月' + new Date().getDate() + '日',
       time: nowTimeStr(),
       total: summary.totalPrice,
       items: summary.items,
+      note: String(state.payNote || '').trim().slice(0, 40),
       personName: state.auth,
       slip: rollOrderSlip(seq)
     };
 
     store.orders.unshift(newOrder);
     state.cart = {};
+    state.payNote = '';
+    var noteEl = document.getElementById('payNoteInput');
+    if (noteEl) noteEl.value = '';
     state.activeOrderId = newOrder.id;
     state.freshCodeOrderId = newOrder.id;
     /* 下一单默认回到"立即取餐"，不然会悄悄继承上一单的预约时刻 */
@@ -3652,6 +3804,115 @@
   document.getElementById('findEditBtn').addEventListener('click', function () {
     openWhoSheet('edit');
   });
+
+  /* ---------- 付款备注 & 玩法互动 ---------- */
+  var payNoteEl = document.getElementById('payNoteInput');
+  if (payNoteEl) {
+    payNoteEl.addEventListener('input', function (e) {
+      state.payNote = String(e.target.value || '').slice(0, 40);
+    });
+  }
+
+  var dailySecretEl = document.getElementById('inputDailySecret');
+  if (dailySecretEl) {
+    dailySecretEl.addEventListener('input', function (e) {
+      store.dailySecret = String(e.target.value || '').slice(0, 30);
+      saveStore();
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var tv = e.target.closest('[data-trial-vote]');
+    if (tv) {
+      var tid = tv.dataset.trialVote;
+      var tItem = (store.trials || []).find(function (t) { return t.id === tid; });
+      if (!tItem) return;
+      if (state.trialVoted[tid]) {
+        delete state.trialVoted[tid];
+        tItem.count = Math.max(0, (tItem.count || 1) - 1);
+      } else {
+        state.trialVoted[tid] = true;
+        tItem.count = (tItem.count || 0) + 1;
+      }
+      saveStore();
+      renderPlay();
+      return;
+    }
+
+    var wop = e.target.closest('[data-wish-op]');
+    if (wop) {
+      var wid = wop.dataset.id;
+      var op = wop.dataset.wishOp;
+      var wItem = (store.wishes || []).find(function (w) { return w.id === wid; });
+      if (!wItem) return;
+      if (op === 'toggle') {
+        wItem.status = (wItem.status === 'public' || wItem.status === 'planned') ? 'pending' : 'public';
+      } else if (op === 'plan') {
+        wItem.status = wItem.status === 'planned' ? 'public' : 'planned';
+      }
+      saveStore();
+      renderPlay();
+      return;
+    }
+
+    var tdel = e.target.closest('[data-trial-del]');
+    if (tdel) {
+      var delId = tdel.dataset.trialDel;
+      store.trials = (store.trials || []).filter(function (t) { return t.id !== delId; });
+      saveStore();
+      renderPlay();
+    }
+  });
+
+  var addTrialEl = document.getElementById('addTrialBtn');
+  if (addTrialEl) {
+    addTrialEl.addEventListener('click', function () {
+      var nameInput = document.getElementById('newTrialName');
+      var descInput = document.getElementById('newTrialDesc');
+      var name = String((nameInput && nameInput.value) || '').trim().slice(0, 20);
+      var desc = String((descInput && descInput.value) || '').trim().slice(0, 30);
+      if (!name) {
+        toast('先填写备选新品名称');
+        return;
+      }
+      store.trials = store.trials || [];
+      store.trials.push({
+        id: 'tr-' + Date.now(),
+        name: name,
+        desc: desc || '备选新品，想吃就投一票',
+        count: 0
+      });
+      if (nameInput) nameInput.value = '';
+      if (descInput) descInput.value = '';
+      saveStore();
+      toast('已添加到新品投票');
+      renderPlay();
+    });
+  }
+
+  var wishSubmitEl = document.getElementById('wishSubmitBtn');
+  if (wishSubmitEl) {
+    wishSubmitEl.addEventListener('click', function () {
+      var input = document.getElementById('wishInput');
+      var text = String((input && input.value) || '').trim().slice(0, 40);
+      if (!text) {
+        toast('先写一句心愿再点许愿');
+        return;
+      }
+      store.wishes = store.wishes || [];
+      store.wishes.unshift({
+        id: 'w-' + Date.now(),
+        author: state.auth || '匿名同学',
+        text: text,
+        status: 'pending',
+        isMine: true
+      });
+      if (input) input.value = '';
+      saveStore();
+      toast('许愿已提交 · 等待老板审核上墙');
+      renderPlay();
+    });
+  }
 
   /* ---------- 摊主端：队列搜索 ---------- */
   document.getElementById('ownerQueueSearch').addEventListener('input', function (e) {

@@ -1477,6 +1477,28 @@ html[data-device="phone"] .tablet {
   font-variant-numeric: tabular-nums;
 }
 .pay-eta-caret { color: var(--tx-3); }
+.pay-note-row {
+  justify-content: space-between;
+}
+.pay-note-input {
+  flex: 1;
+  min-width: 0;
+  text-align: end;
+  font-size: var(--fs-3);
+}
+.qnote,
+.verdict-note {
+  margin-block-start: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-2);
+  color: var(--ac);
+  background: var(--ac-soft);
+  border-radius: var(--r-tag);
+  display: inline-block;
+}
+.verdict-note {
+  margin-block-start: var(--sp-3);
+}
 
 /* 和首页「今日卖点」同一个样式：同字号、同字距、同字重 */
 .pay-order-head {
@@ -3256,10 +3278,8 @@ html[data-device="phone"] .tablet {
   .manage-card {
     height: 100%;
     min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
+    overflow: hidden;
   }
-  .manage-card::-webkit-scrollbar { display: none; }
 }
 .manage-card h3 {
   margin: 0;
@@ -3962,6 +3982,7 @@ body.bare .tablet {
 [data-fx-card="sticker"] .vin span,
 [data-fx-card="sticker"] .standby-slot,
 [data-fx-card="sticker"] .pay-eta-row,
+[data-fx-card="sticker"] .pay-note-row,
 [data-fx-card="sticker"] .reset-row,
 [data-fx-card="sticker"] .order-mini-row,
 [data-fx-card="sticker"] .order-mini-tot {
@@ -4891,7 +4912,7 @@ body.bare .tablet {
 
 .find-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--sp-3);
 }
 .find-stat {
@@ -4901,6 +4922,11 @@ body.bare .tablet {
   padding: var(--sp-3) var(--sp-2);
   text-align: center;
 }
+.find-stat.is-primary {
+  grid-column: 1 / -1;
+  padding: var(--sp-4) var(--sp-5);
+  gap: var(--sp-1);
+}
 .find-stat b {
   font-family: var(--ff-n);
   font-size: var(--fs-7);
@@ -4909,8 +4935,241 @@ body.bare .tablet {
   color: var(--tx);
   line-height: 1.1;
 }
+.find-stat.is-primary b {
+  font-size: var(--fs-10);
+  color: var(--ac);
+}
 .find-stat span { font-size: var(--fs-1); color: var(--tx-3); }
+.find-stat.is-primary span {
+  font-size: var(--fs-3);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+}
+.find-stat small {
+  font-size: var(--fs-1);
+  color: var(--tx-3);
+}
 .find-stat.is-accent b { color: var(--ac); }
+
+/* ---------- 玩法页（暗号 / 横向新品试吃 / 许愿池） ---------- */
+.play-body {
+  display: grid;
+  gap: var(--sp-5);
+  align-content: start;
+  padding-block: var(--sp-3) var(--sp-8);
+}
+.play-card {
+  margin-inline: var(--pad);
+  padding: var(--sp-4) var(--sp-5);
+  display: grid;
+  gap: var(--sp-3);
+}
+.play-card-head,
+.play-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.play-card-head h2,
+.play-sec-head h2 {
+  margin: 0;
+  font-family: var(--ff-d);
+  font-size: var(--fs-5);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+}
+.play-sec {
+  display: grid;
+  gap: var(--sp-2);
+}
+.play-sec-head {
+  padding-inline: var(--pad);
+}
+.play-desc {
+  margin: 0;
+  font-size: var(--fs-3);
+  line-height: var(--lh-n);
+  color: var(--tx-2);
+}
+.play-trial-rail {
+  display: flex;
+  gap: var(--sp-3);
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: var(--sp-2) var(--pad) var(--sp-3);
+  scrollbar-width: none;
+}
+.play-trial-rail::-webkit-scrollbar { display: none; }
+.trial-card {
+  flex: 0 0 76%;
+  padding: var(--sp-4);
+  display: grid;
+  gap: var(--sp-3);
+  align-content: space-between;
+}
+@container (min-width: 720px) {
+  .trial-card {
+    flex: 0 0 280px;
+  }
+}
+.trial-top {
+  display: grid;
+  gap: var(--sp-1);
+}
+.trial-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.trial-idx {
+  font-family: var(--ff-n);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-b);
+  color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.trial-name {
+  font-size: var(--fs-4);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+}
+.trial-desc {
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+  line-height: var(--lh-n);
+}
+.trial-foot {
+  display: grid;
+  gap: var(--sp-2);
+}
+.trial-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+}
+.trial-meta b {
+  font-family: var(--ff-n);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-x);
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+}
+.trial-btn {
+  width: 100%;
+  justify-content: center;
+}
+.trial-btn[aria-pressed="true"] {
+  background: var(--ac);
+  color: var(--ac-ink);
+  border-color: var(--ac);
+}
+.play-wish-form {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--sf-2);
+  border-radius: var(--r-1);
+}
+.play-wish-input {
+  width: 100%;
+  font-size: var(--fs-4);
+  padding: var(--sp-2) 0;
+  border-block-end-width: 1.5px;
+}
+.play-wish-btn {
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-4);
+}
+.play-wish-list {
+  display: grid;
+  gap: var(--sp-2);
+}
+.playadmin-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--pad);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.playadmin-layout::-webkit-scrollbar { display: none; }
+.owner-wish-list,
+.owner-trial-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+@container (max-width: 859px) {
+  .playadmin-layout .scroll-fade {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@container (min-width: 860px) {
+  .playadmin-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    overflow: hidden;
+    padding: var(--sp-5) var(--pad);
+    gap: var(--sp-5);
+  }
+  .playadmin-layout .owner-wish-list,
+  .playadmin-layout .owner-trial-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+.owner-trial-add {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--sp-2);
+  align-items: center;
+  flex-shrink: 0;
+}
+.wish-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-block: var(--sp-2);
+  border-block-start: var(--ln-w) solid var(--ln);
+}
+.wish-row:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.wish-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wish-text {
+  font-size: var(--fs-3);
+  color: var(--tx);
+  word-break: break-word;
+}
+.wish-author {
+  font-size: var(--fs-1);
+  color: var(--tx-3);
+}
+.owner-wish-acts {
+  display: flex;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+}
 
 /* ---------- 商品详情抽屉 ---------- */
 .pd-body {

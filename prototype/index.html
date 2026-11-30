@@ -139,6 +139,12 @@ window.addEventListener('load', function () {
             <span class="pay-eta-caret" aria-hidden="true">›</span>
           </button>
 
+          <div class="pay-eta-row pay-note-row surface surface--flat">
+            <label class="pay-eta-label" for="payNoteInput">备注</label>
+            <input class="text-input pay-note-input" id="payNoteInput" type="text"
+                   maxlength="40" placeholder="口味/忌口，如不加辣（选填）" autocomplete="off">
+          </div>
+
           <div class="qr-wrap">
             <div class="qr" id="payQrBox" data-badge="收"></div>
             <div class="qr-cap" id="payQrTitle">扫码付款</div>
@@ -332,16 +338,41 @@ window.addEventListener('load', function () {
         <div class="page-top">
           <h1 class="shop">玩法</h1>
           <div class="shop-sub">
-            <span>本期暂缓 · 马上就来</span>
+            <span>每日暗号 · 新品投票 · 许愿池</span>
           </div>
         </div>
 
-        <div class="scroll-fade" style="display:flex;flex-direction:column">
-          <div class="soon-wrap">
-            <div class="soon-badge">玩</div>
-            <h2>马上就来</h2>
-            <p>本期只做「点单 + 预计时间 + 4 位自定义/随机取餐码」，互动玩法后续开放。</p>
-            <button class="ghost" type="button" data-jump="home" style="width:auto;padding-inline:var(--sp-6)">回首页点单</button>
+        <div class="scroll-fade play-body">
+          <!-- 1. 每日暗号：只做简洁介绍，不露具体暗号 -->
+          <div class="play-card surface surface--flat">
+            <div class="play-card-head">
+              <h2>每日暗号</h2>
+              <span class="rtag">今日已生效</span>
+            </div>
+            <p class="play-desc">每天更新一个神秘暗号，去摊主朋友圈或校园群找线索；到摊报取餐码时顺口说出来，解锁今日小惊喜。</p>
+          </div>
+
+          <!-- 2. 新品投票：手机与平板均横向居中滑动 -->
+          <div class="play-sec">
+            <div class="play-sec-head">
+              <h2>新品投票</h2>
+              <span class="sec-note" id="playTrialCounter">第 1 / 4 个</span>
+            </div>
+            <div class="play-trial-rail" id="playTrialRail"></div>
+          </div>
+
+          <!-- 3. 许愿池：先审后显，上墙后互相可见 -->
+          <div class="play-card surface surface--flat">
+            <div class="play-card-head">
+              <h2>许愿池</h2>
+              <span class="sec-note">上墙后大家都能看见</span>
+            </div>
+            <div class="play-wish-form">
+              <input class="text-input play-wish-input" id="wishInput" type="text" maxlength="40"
+                     placeholder="写下想吃的新品或建议（≤40字）" autocomplete="off">
+              <button class="cta play-wish-btn" id="wishSubmitBtn" type="button">许愿</button>
+            </div>
+            <div class="play-wish-list" id="playWishList"></div>
           </div>
         </div>
       </section>
@@ -523,6 +554,9 @@ window.addEventListener('load', function () {
         </button>
         <button class="owner-tab" type="button" data-owner-sc="recon" aria-selected="false">
           数据与对账
+        </button>
+        <button class="owner-tab" type="button" data-owner-sc="playadmin" aria-selected="false">
+          玩法设置
         </button>
       </div>
 
@@ -808,6 +842,42 @@ window.addEventListener('load', function () {
               <div class="scroll-fade" id="salesRankList"></div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- [Owner 6] 玩法设置：今日暗号 / 新品投票 / 许愿池审核 -->
+    <section class="sc" data-sc="playadmin">
+      <div class="playadmin-layout">
+        <div class="manage-card surface surface--flat">
+          <h3>今日暗号</h3>
+          <div class="field-group">
+            <label for="inputDailySecret">暗号内容与奖励备忘</label>
+            <input class="text-input" id="inputDailySecret" type="text" maxlength="30"
+                   placeholder="记一下今天暗号和送什么" autocomplete="off">
+          </div>
+          <p class="play-desc">仅摊主自己看，不会同步到学生端「玩法」页；学生到摊报码时口头说出即可。</p>
+        </div>
+
+        <div class="manage-card surface surface--flat">
+          <div class="play-card-head">
+            <h3>新品投票</h3>
+            <span class="sec-note">学生端横向展示</span>
+          </div>
+          <div class="owner-trial-list scroll-fade" id="ownerTrialList"></div>
+          <div class="owner-trial-add">
+            <input class="text-input" id="newTrialName" type="text" maxlength="20" placeholder="备选新品名" autocomplete="off">
+            <input class="text-input" id="newTrialDesc" type="text" maxlength="30" placeholder="一句话介绍" autocomplete="off">
+            <button class="mini-btn go" id="addTrialBtn" type="button">+ 添加</button>
+          </div>
+        </div>
+
+        <div class="manage-card surface surface--flat">
+          <div class="play-card-head">
+            <h3>许愿池审核</h3>
+            <span class="sec-note">上墙后互相可见</span>
+          </div>
+          <div class="owner-wish-list scroll-fade" id="ownerWishList"></div>
         </div>
       </div>
     </section>
