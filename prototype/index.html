@@ -167,7 +167,7 @@ window.addEventListener('load', function () {
           </div>
         </div>
 
-        <div class="code-viewport">
+        <div class="code-viewport scroll-fade">
           <div class="code-stage">
 
             <!-- 阶段 A：付款后 10 秒内决定「自定义」还是「随机」 -->
@@ -574,7 +574,7 @@ window.addEventListener('load', function () {
           </div>
         </div>
 
-        <div class="verify-layout">
+        <div class="verify-layout scroll-fade">
           <div class="verify-box">
             <div class="verify-box-head">
               <div>
@@ -619,7 +619,7 @@ window.addEventListener('load', function () {
 
     <!-- [Owner 3] 密码重置：找一个学生 → 直接给他设新的 4 位密码 -->
     <section class="sc" data-sc="reset">
-      <div class="verify-layout">
+      <div class="verify-layout scroll-fade">
         <div class="verify-box reset-box">
           <div class="verify-box-head">
             <div>
@@ -642,7 +642,7 @@ window.addEventListener('load', function () {
 
     <!-- [Owner 3] 现金快速记账 -->
     <section class="sc" data-sc="cash">
-      <div class="cash-layout">
+      <div class="cash-layout scroll-fade">
         <div class="cash-left-col">
           <div class="sec-head" style="margin-block-start:0;padding-block-end:var(--sp-2)">
             <h2>点选商品（支持加减，防点错）</h2>
@@ -678,7 +678,7 @@ window.addEventListener('load', function () {
 
     <!-- [Owner 4] 商品与商家管理：拖拽排序 + 盲盒直接添加 -->
     <section class="sc" data-sc="manage">
-      <div class="manage-layout">
+      <div class="manage-layout scroll-fade">
         <div class="manage-card">
           <h3>商家设置</h3>
 
@@ -727,7 +727,7 @@ window.addEventListener('load', function () {
     <!-- [Owner 5] 数据与对账（全高） -->
     <section class="sc" data-sc="recon">
       <div class="recon-fixed-head">
-        <div class="recon-header-bar">
+        <div class="recon-header-bar surface--flat">
           <div class="filter-group" id="reconGranularityTabs">
             <button class="pill" type="button" data-gran="day" aria-pressed="true">按日查看</button>
             <button class="pill" type="button" data-gran="month" aria-pressed="false">按月查看</button>
@@ -805,7 +805,7 @@ window.addEventListener('load', function () {
                 <h2 id="salesRankTitle">各商品销售情况</h2>
                 <span class="sec-note" id="topSellerNote">卖得最好：—</span>
               </div>
-              <div id="salesRankList"></div>
+              <div class="scroll-fade" id="salesRankList"></div>
             </div>
           </div>
         </div>

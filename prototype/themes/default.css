@@ -54,11 +54,11 @@
   --r-btn: 0px;
   --r-tag: 0px;
 
-  /* 7. 影（零阴影，纯平面） */
-  --sh-1: none;
-  --sh-2: none;
-  --sh-3: none;
-  --sh-ac: none;
+  /* 7. 影（零阴影，纯平面；用透明 0px 占位而非 none，避免逗号拼接 box-shadow 时整条失效） */
+  --sh-1: 0 0 0 0 transparent;
+  --sh-2: 0 0 0 0 transparent;
+  --sh-3: 0 0 0 0 transparent;
+  --sh-ac: 0 0 0 0 transparent;
   --sh-float: 0 -1px 0 oklch(16% 0 0), 0 14px 32px oklch(15% 0 0 / .14);
   /* 手机壳/平板的外投影：原来硬编码在 .phone 的 box-shadow 里 */
   --sh-shell: 0 36px 80px -36px oklch(20% .03 250 / .38);

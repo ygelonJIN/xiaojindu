@@ -422,6 +422,11 @@
      ========================================================================== */
   function updateOneScrollFade(el) {
     if (!el) return;
+    if (getComputedStyle(el).overflowY === 'visible') {
+      el.style.setProperty('--fade-top', '0px');
+      el.style.setProperty('--fade-bot', '0px');
+      return;
+    }
     var st = el.scrollTop;
     var maxScroll = el.scrollHeight - el.clientHeight;
     el.style.setProperty('--fade-top', st > 5 ? '22px' : '0px');
@@ -440,6 +445,9 @@
         updateOneScrollFade(el);
       }, { passive: true });
     });
+    window.addEventListener('resize', function () {
+      requestAnimationFrame(refreshAllScrollFades);
+    }, { passive: true });
   }
 
   /* ==========================================================================

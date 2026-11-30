@@ -160,11 +160,6 @@
   --mask-scallop-b:
     linear-gradient(to top, #0000 10px, #000 0),
     radial-gradient(10px at top, #000 97%, #0000) bottom / 19px 10px repeat-x;
-
-  /* --- 8. 滚动渐隐参数原型（Scroll Edge Fade Mask） --- */
-  --fade-edge-sm: 18px;
-  --fade-edge-md: 26px;
-  --fade-edge-lg: 34px;
 }
 
 /* ==========================================================================
