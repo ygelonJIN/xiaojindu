@@ -21,10 +21,11 @@
     ['reset',  '摊主·密码重置'],
     ['cash',   '摊主·现金'],
     ['manage', '摊主·管理'],
-    ['recon',  '摊主·对账']
+    ['recon',  '摊主·对账'],
+    ['playadmin', '摊主·玩法']
   ];
 
-  var TABLET_SCREENS = { queue: 1, verify: 1, reset: 1, cash: 1, manage: 1, recon: 1 };
+  var TABLET_SCREENS = { queue: 1, verify: 1, reset: 1, cash: 1, manage: 1, recon: 1, playadmin: 1 };
   var FX_KEYS = ['awning', 'title', 'card', 'code', 'press', 'bg'];
   var STORAGE_KEY = 'xiaotan_proto_v47_state';
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
@@ -250,7 +251,7 @@
       { id: 'tr-4', name: '脆皮年糕串', desc: '外脆里糯，刷秘制甜辣蒜蓉酱', count: 11, target: 30 }
     ];
     s.wishes = [
-      { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'planned', isMine: false },
+      { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'public', isMine: false },
       { id: 'w-2', author: '芋泥啵啵', text: '希望烤冷面可以加玉米粒和火腿双拼！', status: 'public', isMine: false },
       { id: 'w-3', author: '嘎嘣脆鸡排', text: '求多备一点红糖冰粉，每次七点去就卖完了', status: 'pending', isMine: false }
     ];
@@ -313,7 +314,7 @@
       }
       if (!Array.isArray(parsed.wishes)) {
         parsed.wishes = [
-          { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'planned', isMine: false },
+          { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'public', isMine: false },
           { id: 'w-2', author: '芋泥啵啵', text: '希望烤冷面可以加玉米粒和火腿双拼！', status: 'public', isMine: false },
           { id: 'w-3', author: '嘎嘣脆鸡排', text: '求多备一点红糖冰粉，每次七点去就卖完了', status: 'pending', isMine: false }
         ];
@@ -396,6 +397,7 @@
     pdId: null,
     odId: null,
     payNote: '',
+    wishTab: 'mine',
     trialVoted: {},
     whoMsg: '',
     /* 我的订单页的登录草稿 */
@@ -2462,26 +2464,41 @@
       }
     }
 
+    [].forEach.call(document.querySelectorAll('[data-wish-tab]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.wishTab === state.wishTab));
+    });
+
     var wishList = document.getElementById('playWishList');
     if (wishList) {
-      var visibleWishes = (store.wishes || []).filter(function (w) {
-        return w.status === 'public' || w.status === 'planned' || w.isMine;
-      });
-      if (!visibleWishes.length) {
-        wishList.innerHTML = '<div class="who-hint">还没有上墙的许愿，写第一条吧</div>';
+      if (state.wishTab === 'mine') {
+        var mine = (store.wishes || []).filter(function (w) { return !!w.isMine; });
+        wishList.innerHTML = mine.length
+          ? mine.map(function (w) {
+              var isPub = w.status === 'public' || w.status === 'planned';
+              var badge = isPub ? '<span class="rtag">已上墙</span>' : '<span class="rtag">未上墙</span>';
+              return '<div class="wish-row">' +
+                '<div class="wish-main">' +
+                  '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
+                  '<div class="wish-author">' + escapeAttr(w.author || '我') + '</div>' +
+                '</div>' +
+                badge +
+              '</div>';
+            }).join('')
+          : '<div class="who-hint">还没有提交过许愿</div>';
       } else {
-        wishList.innerHTML = visibleWishes.map(function (w) {
-          var badge = w.status === 'planned'
-            ? '<span class="rtag">已安排</span>'
-            : (w.status === 'public' ? '<span class="rtag">已上墙</span>' : '<span class="rtag">待上墙</span>');
-          return '<div class="wish-row">' +
-            '<div class="wish-main">' +
-              '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
-              '<div class="wish-author">' + escapeAttr(w.author || '匿名同学') + '</div>' +
-            '</div>' +
-            badge +
-          '</div>';
-        }).join('');
+        var pubWishes = (store.wishes || []).filter(function (w) {
+          return w.status === 'public' || w.status === 'planned';
+        });
+        wishList.innerHTML = pubWishes.length
+          ? pubWishes.map(function (w) {
+              return '<div class="wish-row">' +
+                '<div class="wish-main">' +
+                  '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
+                  '<div class="wish-author">' + escapeAttr(w.author || '匿名同学') + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('')
+          : '<div class="who-hint">还没有上墙的心愿</div>';
       }
     }
 
@@ -2499,16 +2516,11 @@
             return '<div class="wish-row">' +
               '<div class="wish-main">' +
                 '<div class="wish-text">' + escapeAttr(w.text) + '</div>' +
-                '<div class="wish-author">' + escapeAttr(w.author || '匿名') + ' · ' +
-                  (w.status === 'planned' ? '已安排' : (w.status === 'public' ? '已上墙' : '待审核')) +
-                '</div>' +
+                '<div class="wish-author">' + escapeAttr(w.author || '匿名') + '</div>' +
               '</div>' +
               '<div class="owner-wish-acts">' +
-                '<button class="mini-btn' + (isPub ? '' : ' go') + '" type="button" data-wish-op="toggle" data-id="' + w.id + '">' +
-                  (isPub ? '撤下' : '上墙') +
-                '</button>' +
-                '<button class="mini-btn" type="button" data-wish-op="plan" data-id="' + w.id + '">' +
-                  (w.status === 'planned' ? '取消安排' : '已安排') +
+                '<button class="mini-btn' + (isPub ? ' go' : '') + '" type="button" data-wish-op="toggle" data-id="' + w.id + '">' +
+                  (isPub ? '已上墙' : '未上墙') +
                 '</button>' +
               '</div>' +
             '</div>';
@@ -3839,17 +3851,19 @@
       return;
     }
 
+    var wtab = e.target.closest('[data-wish-tab]');
+    if (wtab) {
+      state.wishTab = wtab.dataset.wishTab || 'mine';
+      renderPlay();
+      return;
+    }
+
     var wop = e.target.closest('[data-wish-op]');
     if (wop) {
       var wid = wop.dataset.id;
-      var op = wop.dataset.wishOp;
       var wItem = (store.wishes || []).find(function (w) { return w.id === wid; });
       if (!wItem) return;
-      if (op === 'toggle') {
-        wItem.status = (wItem.status === 'public' || wItem.status === 'planned') ? 'pending' : 'public';
-      } else if (op === 'plan') {
-        wItem.status = wItem.status === 'planned' ? 'public' : 'planned';
-      }
+      wItem.status = (wItem.status === 'public' || wItem.status === 'planned') ? 'pending' : 'public';
       saveStore();
       renderPlay();
       return;

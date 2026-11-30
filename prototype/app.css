@@ -5092,6 +5092,16 @@ body.bare .tablet {
   display: grid;
   gap: var(--sp-2);
 }
+.play-wish-group {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-2);
+}
+.play-wish-subhead {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-b);
+  color: var(--tx-2);
+}
 .playadmin-layout {
   flex: 1 1 auto;
   min-height: 0;
