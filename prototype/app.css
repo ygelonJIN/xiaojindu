@@ -5353,3 +5353,257 @@ body.bare .tablet {
   background: color-mix(in oklab, var(--dg-soft) 55%, var(--sf));
   border-color: color-mix(in oklch, var(--dg) 40%, transparent);
 }
+
+/* ==========================================================================
+   22 · 玩法扩展：请客抽签 / 老客阶梯 / 订单评价
+   ==========================================================================
+   全部按第 18 节：面挂 .surface；组件层只读令牌，
+   不出现写死的色值、圆角、阴影与倾斜。
+   ========================================================================== */
+
+/* ---- 今天谁请客 ---- */
+.lottery-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  min-height: var(--sz-step-btn);
+}
+.lottery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  font-size: var(--fs-3);
+  color: var(--tx);
+  background: var(--sf-2);
+  border-radius: var(--r-full);
+  transition: background-color var(--d-1) var(--e-1),
+              color var(--d-1) var(--e-1),
+              transform var(--d-1) var(--e-pop);
+}
+.lottery-chip.is-flash {
+  color: var(--ac);
+  background: var(--ac-soft);
+  transform: scale(1.06);
+}
+.lottery-chip.is-pick {
+  color: var(--ac-ink);
+  background: var(--ac);
+}
+.lottery-del {
+  display: grid;
+  place-items: center;
+  width: var(--sz-icon-sm);
+  height: var(--sz-icon-sm);
+  padding: 0;
+  font-size: var(--fs-2);
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-full);
+  opacity: .65;
+}
+.lottery-del:hover { opacity: 1; }
+.lottery-add {
+  margin-block-start: var(--sp-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.lottery-head-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.lottery-draw-btn { margin-block-start: var(--sp-1); }
+.lottery-draw-btn:disabled { opacity: .5; }
+.lottery-result {
+  display: grid;
+  place-items: center;
+  min-height: var(--sp-11);
+  text-align: center;
+  font-size: var(--fs-3);
+  color: var(--tx-2);
+}
+.lottery-result b {
+  padding-inline: var(--sp-1);
+  font-family: var(--ff-d);
+  font-size: var(--fs-8);
+  font-weight: var(--fw-b);
+  color: var(--ac);
+}
+.lottery-rolling { color: var(--tx-3); }
+
+/* ---- 付款页：老客阶梯 ---- */
+.pay-perk {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0 var(--pad);
+  padding: var(--sp-3) var(--sp-4);
+}
+.pay-perk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-3);
+  color: var(--tx-2);
+}
+.pay-perk-head b {
+  font-family: var(--ff-n);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-b);
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+}
+.pay-perk-desc {
+  margin: 0;
+  font-size: var(--fs-2);
+  line-height: var(--lh-n);
+  color: var(--tx-3);
+}
+.order-mini-discount {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-2);
+  color: var(--ac);
+}
+.order-mini-discount em {
+  font-style: normal;
+  font-weight: var(--fw-b);
+}
+.od-discount {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-2);
+  color: var(--ac);
+}
+.od-discount em {
+  font-style: normal;
+  font-weight: var(--fw-b);
+}
+
+/* ---- 我的订单：评价入口 ---- */
+.find-order-block {
+  display: grid;
+  gap: var(--sp-2);
+}
+.find-order-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-2);
+}
+.find-review-btn.is-done { color: var(--ok); }
+.find-review-tags {
+  font-size: var(--fs-1);
+  color: var(--tx-3);
+}
+
+/* ---- 评价抽屉 ---- */
+.rv-body {
+  display: grid;
+  gap: var(--sp-4);
+  min-height: 0;
+  overflow: auto;
+  padding-block: var(--sp-1);
+}
+.rv-order {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+}
+.rv-order b {
+  font-size: var(--fs-4);
+  font-weight: var(--fw-b);
+  color: var(--tx);
+}
+.rv-block {
+  display: grid;
+  gap: var(--sp-2);
+}
+.rv-label {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-b);
+  color: var(--tx-2);
+}
+
+/* ---- 摊主端：口味反馈汇总 ---- */
+.manage-feedback-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.feedback-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-4);
+}
+.feedback-stat { display: grid; }
+.feedback-stat b {
+  font-family: var(--ff-n);
+  font-size: var(--fs-7);
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+.feedback-stat span {
+  font-size: var(--fs-1);
+  color: var(--tx-3);
+}
+.feedback-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.feedback-tag {
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-1);
+  color: var(--tx-2);
+  background: var(--sf-2);
+  border-radius: var(--r-tag);
+}
+.feedback-list {
+  display: grid;
+  gap: var(--sp-1);
+  min-height: 0;
+  overflow-y: auto;
+  max-height: 300px;
+}
+.manage-card > .feedback-list { flex-shrink: 1; }
+.feedback-row {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0;
+  border-block-start: var(--ln-w) solid var(--ln);
+}
+.feedback-row:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.feedback-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-2);
+}
+.feedback-row-top b {
+  font-size: var(--fs-3);
+  color: var(--tx);
+}
+.feedback-row-top span { color: var(--tx-3); }
+.feedback-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.feedback-row-text {
+  font-size: var(--fs-2);
+  color: var(--tx-2);
+}

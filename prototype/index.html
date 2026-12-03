@@ -153,6 +153,9 @@ window.addEventListener('load', function () {
                    maxlength="40" placeholder="口味/忌口，如不加辣（选填）" autocomplete="off">
           </div>
 
+          <!-- 老客阶梯：登录后按已付款单数享折扣，本单直接抵扣 -->
+          <div class="pay-perk surface surface--flat" id="payPerk"></div>
+
           <div class="qr-wrap">
             <div class="qr" id="payQrBox" data-badge="收"></div>
             <div class="qr-cap" id="payQrTitle">扫码付款</div>
@@ -346,11 +349,31 @@ window.addEventListener('load', function () {
         <div class="page-top">
           <h1 class="shop">玩法</h1>
           <div class="shop-sub">
-            <span>每日暗号 · 新品投票 · 许愿池</span>
+            <span>请客抽签 · 每日暗号 · 新品投票 · 许愿池</span>
           </div>
         </div>
 
         <div class="scroll-fade play-body">
+          <!-- 0. 今天谁请客：纯前端随机抽签，名单只存本机 -->
+          <div class="play-card surface surface--flat" id="lotteryCard">
+            <div class="play-card-head">
+              <h2>今天谁请客</h2>
+              <div class="lottery-head-acts">
+                <span class="sec-note">纯前端随机</span>
+                <button class="mini-btn lottery-clear-btn" id="lotteryClearBtn" type="button">清空</button>
+              </div>
+            </div>
+            <p class="play-desc">把一起吃饭的人加进来，点一下随机抽一个买单。名单只存在这台设备上。</p>
+            <div class="lottery-chips" id="lotteryChips"></div>
+            <div class="play-wish-form lottery-add">
+              <input class="text-input play-wish-input" id="lotteryNameInput" type="text" maxlength="12"
+                     placeholder="加一个人名（≤12 字）" autocomplete="off">
+              <button class="mini-btn" id="lotteryAddBtn" type="button">加入</button>
+            </div>
+            <button class="cta play-wish-btn lottery-draw-btn" id="lotteryDrawBtn" type="button">抽一个请客</button>
+            <div class="lottery-result" id="lotteryResult" aria-live="polite"></div>
+          </div>
+
           <!-- 1. 每日暗号：只做简洁介绍，不露具体暗号 -->
           <div class="play-card surface surface--flat">
             <div class="play-card-head">
@@ -422,6 +445,44 @@ window.addEventListener('load', function () {
           <button class="reserve-close" id="odClose" type="button">关闭</button>
         </div>
         <div class="od-body" id="odBody"></div>
+      </div>
+
+      <!-- 评价抽屉：已取订单 → 快捷评价 / 口味反馈（摊主端汇总） -->
+      <div class="reserve-backdrop" id="rvBackdrop"></div>
+      <div class="reserve-sheet is-tall surface surface--flat" id="rvSheet" role="dialog" aria-label="评价这一单">
+        <div class="reserve-head">
+          <span class="reserve-title">评价这一单</span>
+          <button class="reserve-close" id="rvClose" type="button">关闭</button>
+        </div>
+        <div class="rv-body">
+          <div class="rv-order" id="rvOrder"></div>
+          <div class="rv-block">
+            <span class="rv-label">这一单整体怎么样</span>
+            <div class="filter-group" id="rvRating">
+              <button class="pill" type="button" data-rv-rating="good" aria-pressed="false">好吃</button>
+              <button class="pill" type="button" data-rv-rating="ok" aria-pressed="false">一般</button>
+              <button class="pill" type="button" data-rv-rating="bad" aria-pressed="false">踩雷</button>
+            </div>
+          </div>
+          <div class="rv-block">
+            <span class="rv-label">口味反馈（可多选）</span>
+            <div class="filter-group rv-tags" id="rvTags">
+              <button class="pill" type="button" data-rv-tag="太咸" aria-pressed="false">太咸</button>
+              <button class="pill" type="button" data-rv-tag="太淡" aria-pressed="false">太淡</button>
+              <button class="pill" type="button" data-rv-tag="太辣" aria-pressed="false">太辣</button>
+              <button class="pill" type="button" data-rv-tag="不够热" aria-pressed="false">不够热</button>
+              <button class="pill" type="button" data-rv-tag="分量少" aria-pressed="false">分量少</button>
+              <button class="pill" type="button" data-rv-tag="希望多备" aria-pressed="false">希望多备</button>
+            </div>
+          </div>
+          <div class="rv-block">
+            <label class="rv-label" for="rvText">再说两句（选填）</label>
+            <input class="text-input" id="rvText" type="text" maxlength="40" placeholder="例如：烤肠再脆一点" autocomplete="off">
+          </div>
+        </div>
+        <div class="reserve-foot">
+          <button class="cta" id="rvSubmit" type="button">提交评价</button>
+        </div>
       </div>
 
       <!-- 商品详情抽屉：点商品卡（不是加号）打开，和购物车明细同一套「压暗 + 抽屉」 -->
@@ -766,6 +827,15 @@ window.addEventListener('load', function () {
             <button class="add-btn" id="addNewProdBtn" type="button">+ 添加商品</button>
             <button class="add-btn is-mystery" id="addMysteryBtn" type="button">+ 添加盲盒</button>
           </div>
+        </div>
+
+        <div class="manage-card surface surface--flat">
+          <div class="manage-feedback-head">
+            <h3>口味反馈</h3>
+            <span class="sec-note" id="feedbackMeta">还没有评价</span>
+          </div>
+          <div class="feedback-summary" id="feedbackSummary"></div>
+          <div class="feedback-list" id="feedbackList"></div>
         </div>
       </div>
     </section>

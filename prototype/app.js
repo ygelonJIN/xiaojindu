@@ -31,6 +31,26 @@
   var CLAIM_SECONDS = 10;   /* 选「自定义 or 随机」的窗口 */
   var CUSTOM_SECONDS = 30;  /* 点了自定义之后，输入并锁定的窗口 */
 
+  /* 老客阶梯：按同一身份（people.id）累计「已付款」订单数给折扣 */
+  var LOYAL_TIERS = [
+    { min: 20, rate: 0.30, label: '7 折' },
+    { min: 10, rate: 0.20, label: '8 折' },
+    { min: 5,  rate: 0.10, label: '9 折' }
+  ];
+  /* 评价：整体三档（口味标签写在校验区里，摊主端按标签汇总） */
+  var RV_RATINGS = { good: '好吃', ok: '一般', bad: '踩雷' };
+
+  /* 签文只有一句话，直接贴在四位取餐码下面。
+     必须定义在 loadStore() 之前：老数据缺 slip 时，启动阶段就会补签文。 */
+  var SLIP_LINES = [
+    '刚出锅的都在等你，今晚允许早点回宿舍躺平。',
+    '吃饱才有力气赶作业，今天效率翻倍。',
+    '风再大也要吃热乎的，今天心情 +100。',
+    '不早不晚刚出锅，今天轮到你走好运。',
+    '烦心事交给明天，今晚先把烤肠吃香。',
+    '这一口热乎的，值得你多走两步来摊位。'
+  ];
+
   /* ==========================================================================
      2 · 初始演示数据（店名暂定：小金肚）
      ========================================================================== */
@@ -169,6 +189,26 @@
           date: '11月24日', eta: '16:21', etaMin: 981,
           status: 'completed', time: '16:21', total: 12,
           items: [{ id: 'bingfen', name: '红糖冰粉', qty: 2, price: 6 }]
+        },
+        {
+          id: 'ORD-21', seq: 21, code: '7721', isCustomCode: false, etaMode: 'now',
+          date: '11月23日', eta: '17:02', etaMin: 1022,
+          status: 'completed', time: '17:02', total: 13,
+          items: [
+            { id: 'jianbing', name: '煎饼果子', qty: 1, price: 9 },
+            { id: 'doujiang', name: '现磨豆浆', qty: 2, price: 2 }
+          ],
+          slip: '不早不晚刚出锅，今天轮到你走好运。'
+        },
+        {
+          id: 'ORD-20', seq: 20, code: '1052', isCustomCode: false, etaMode: 'now',
+          date: '11月22日', eta: '16:58', etaMin: 1018,
+          status: 'completed', time: '16:58', total: 9,
+          items: [
+            { id: 'naicha', name: '珍珠奶茶', qty: 1, price: 7 },
+            { id: 'doujiang', name: '现磨豆浆', qty: 1, price: 2 }
+          ],
+          slip: '烦心事交给明天，今晚先把烤肠吃香。'
         }
       ],
       cashLogs: [
@@ -236,11 +276,11 @@
 
     /* 身份 = 名字 + 4 位密码。演示数据里给几份档案，订单挂到档案上（改名不挪单）。 */
     s.people = [
-      { name: '麻辣小土豆',   pin: '1122', createdAt: '2026-11-20' },
-      { name: '多汁烤肠侠',   pin: '0520', createdAt: '2026-11-22' },
-      { name: '嘎嘣脆鸡排',   pin: '8888', createdAt: '2026-11-24' },
-      { name: '芋泥啵啵',     pin: '3742', createdAt: '2026-11-26' },
-      { name: '刚来的新同学', pin: '0000', createdAt: '2026-11-27' }
+      { id: 'p-malaxiao', name: '麻辣小土豆',   pin: '1122', createdAt: '2026-11-20' },
+      { id: 'p-kaochang', name: '多汁烤肠侠',   pin: '0520', createdAt: '2026-11-22' },
+      { id: 'p-jipai',    name: '嘎嘣脆鸡排',   pin: '8888', createdAt: '2026-11-24' },
+      { id: 'p-yuni',     name: '芋泥啵啵',     pin: '3742', createdAt: '2026-11-26' },
+      { id: 'p-xinren',   name: '刚来的新同学', pin: '0000', createdAt: '2026-11-27' }
     ];
     s.retiredNames = [];
     s.dailySecret = '对老板说「小金肚不饿」，送一根脆皮肠';
@@ -250,6 +290,8 @@
       { id: 'tr-3', name: '咸蛋黄肉松手抓饼', desc: '流沙蛋黄酱 + 酥脆肉松', count: 14, target: 30 },
       { id: 'tr-4', name: '脆皮年糕串', desc: '外脆里糯，刷秘制甜辣蒜蓉酱', count: 11, target: 30 }
     ];
+    s.reviews = [];
+    s.lotteryNames = ['麻辣小土豆', '多汁烤肠侠', '芋泥啵啵'];
     s.wishes = [
       { id: 'w-1', author: '多汁烤肠侠', text: '下周能不能上热豆浆呀，晚上风大想喝热的', status: 'public', isMine: false },
       { id: 'w-2', author: '芋泥啵啵', text: '希望烤冷面可以加玉米粒和火腿双拼！', status: 'public', isMine: false },
@@ -259,12 +301,14 @@
        所以把这几单集中挂给「多汁烤肠侠」；第五位「刚来的新同学」故意留零单。 */
     var demoOwnerById = {
       'ORD-27': '多汁烤肠侠', 'ORD-28': '多汁烤肠侠',
-      'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠'
+      'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠',
+      'ORD-21': '多汁烤肠侠', 'ORD-20': '多汁烤肠侠'
     };
     var demoOwners = ['麻辣小土豆', '嘎嘣脆鸡排', '芋泥啵啵'];
     s.orders.forEach(function (o, i) {
       if (!o.personName) o.personName = demoOwnerById[o.id] || demoOwners[i % demoOwners.length];
     });
+    ensureIdentityLinks(s);
     return s;
   }
 
@@ -303,6 +347,10 @@
         ];
       }
       if (!Array.isArray(parsed.retiredNames)) parsed.retiredNames = [];
+      if (!Array.isArray(parsed.reviews)) parsed.reviews = [];
+      if (!Array.isArray(parsed.lotteryNames) || !parsed.lotteryNames.length) {
+        parsed.lotteryNames = ['麻辣小土豆', '多汁烤肠侠', '芋泥啵啵'];
+      }
       if (typeof parsed.dailySecret !== 'string') parsed.dailySecret = '对老板说「小金肚不饿」，送一根脆皮肠';
       if (!Array.isArray(parsed.trials)) {
         parsed.trials = [
@@ -326,7 +374,8 @@
         if (!o.personName) {
           var byId = {
             'ORD-27': '多汁烤肠侠', 'ORD-28': '多汁烤肠侠',
-            'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠'
+            'ORD-24': '多汁烤肠侠', 'ORD-23': '多汁烤肠侠',
+            'ORD-21': '多汁烤肠侠', 'ORD-20': '多汁烤肠侠'
           };
           var owners = ['麻辣小土豆', '嘎嘣脆鸡排', '芋泥啵啵'];
           o.personName = byId[o.id] || owners[i % owners.length];
@@ -337,6 +386,7 @@
         }
         normalizeOrderEta(o);
       });
+      ensureIdentityLinks(parsed);
       parsed._v47 = true;
       return parsed;
     } catch (e) {
@@ -412,7 +462,14 @@
     resetQuery: '',
     resetTarget: null,
     resetNewPin: '',
-    resetMsg: ''
+    resetMsg: '',
+    /* 评价抽屉：rvOrderId 为 null 时不展开 */
+    rvOrderId: null,
+    rvDraft: { rating: '', tags: [], text: '' },
+    /* 请客抽签 */
+    lotteryRolling: false,
+    lotteryFlash: -1,
+    lotteryPick: null
   };
 
   /* 取餐码「5 秒一次自定义」流程状态 */
@@ -851,16 +908,6 @@
     return '盲盒 ×' + mysteryCount + ' · 现场挑配' + pickTip;
   }
 
-  /* 签文只有一句话，直接贴在四位取餐码下面。 */
-  var SLIP_LINES = [
-    '刚出锅的都在等你，今晚允许早点回宿舍躺平。',
-    '吃饱才有力气赶作业，今天效率翻倍。',
-    '风再大也要吃热乎的，今天心情 +100。',
-    '不早不晚刚出锅，今天轮到你走好运。',
-    '烦心事交给明天，今晚先把烤肠吃香。',
-    '这一口热乎的，值得你多走两步来摊位。'
-  ];
-
   function rollOrderSlip(seq) {
     return SLIP_LINES[Math.abs(seq) % SLIP_LINES.length];
   }
@@ -1252,7 +1299,8 @@
      ========================================================================== */
   function renderStudentPay() {
     var summary = getCartSummary();
-    document.getElementById('payCtaAmount').textContent = String(summary.totalPrice);
+    var quote = quoteFor(summary.totalPrice);
+    document.getElementById('payCtaAmount').textContent = money(quote.payable);
 
     /* 付款页只读摘要，改时间要回去点它 —— 两处打开的是同一个面板 */
     var etaVal = document.getElementById('payEtaValue');
@@ -1268,12 +1316,36 @@
           '<em>' + (it.price * it.qty).toFixed(2) + '</em>' +
         '</div>';
       }).join('');
-      /* 合计放最上面：它是唯一需要一眼确认的数字，压在 7 行商品下面没必要 */
-      listBox.innerHTML = '<div class="order-mini-tot"><span>合计 <i>×' +
-        summary.totalQty + '</i></span><em>' + summary.totalPrice.toFixed(2) + '</em></div>' + rows;
+      var discRow = quote.discount > 0
+        ? '<div class="order-mini-discount"><span>老客 ' + quote.label + '</span><em>-¥' + quote.discount.toFixed(2) + '</em></div>'
+        : '';
+      /* 小计放最上面：它是唯一需要一眼确认的数字，压在 7 行商品下面没必要 */
+      listBox.innerHTML = '<div class="order-mini-tot"><span>小计 <i>×' +
+        summary.totalQty + '</i></span><em>' + summary.totalPrice.toFixed(2) + '</em></div>' + rows + discRow;
     }
 
+    renderPayPerk(quote);
     renderReserveSheet();
+  }
+
+  /* 付款页的老客阶梯说明：未登录 / 还没到档 / 已享折扣三种文案 */
+  function renderPayPerk(quote) {
+    var box = document.getElementById('payPerk');
+    if (!box) return;
+    var html;
+    if (!quote.person) {
+      html = '<div class="pay-perk-head"><span>老客阶梯</span><b>未登录</b></div>' +
+        '<p class="pay-perk-desc">填了称呼后按累计已付款单数享折扣：满 5 单 9 折 · 满 10 单 8 折 · 满 20 单 7 折。</p>';
+    } else if (quote.rate === 0) {
+      html = '<div class="pay-perk-head"><span>老客阶梯</span><b>还差 ' + quote.toNext + ' 单</b></div>' +
+        '<p class="pay-perk-desc">' + escapeAttr(quote.person.name) + ' 已付款 ' + quote.count +
+        ' 单；满 5 单 9 折、满 10 单 8 折、满 20 单 7 折。</p>';
+    } else {
+      html = '<div class="pay-perk-head"><span>老客 ' + quote.label + '</span><b>本单省 ¥' + quote.discount.toFixed(2) + '</b></div>' +
+        '<p class="pay-perk-desc">已付款 ' + quote.count + ' 单' +
+        (quote.nextMin === null ? '；已经是最高档' : '；再下 ' + quote.toNext + ' 单升 ' + tierLabel(quote.nextMin)) + '。</p>';
+    }
+    box.innerHTML = html;
   }
 
   /* ==========================================================================
@@ -1897,6 +1969,59 @@
         '</div>' +
       '</div>';
     }).join('');
+
+    renderOwnerFeedback();
+  }
+
+  /* 摊主端：把评价汇成「好评率 + 高频口味标签 + 最近几条」，用来调备货与口味 */
+  function renderOwnerFeedback() {
+    var listBox = document.getElementById('feedbackList');
+    if (!listBox) return;
+    var meta = document.getElementById('feedbackMeta');
+    var summary = document.getElementById('feedbackSummary');
+    var reviews = (store.reviews || []).slice();
+
+    if (!reviews.length) {
+      if (meta) meta.textContent = '还没有评价';
+      if (summary) summary.innerHTML = '';
+      listBox.innerHTML = '<div class="who-hint">学生取餐后，可在「我的订单」里评价这一单</div>';
+      return;
+    }
+
+    var good = reviews.filter(function (r) { return r.rating === 'good'; }).length;
+    var goodRate = Math.round(good / reviews.length * 100);
+    var tagCount = {};
+    reviews.forEach(function (r) {
+      (r.tags || []).forEach(function (t) { tagCount[t] = (tagCount[t] || 0) + 1; });
+    });
+    var tags = Object.keys(tagCount).sort(function (a, b) { return tagCount[b] - tagCount[a]; });
+
+    if (meta) meta.textContent = reviews.length + ' 条 · 好评率 ' + goodRate + '%';
+    if (summary) {
+      summary.innerHTML =
+        '<div class="feedback-stat"><b>' + goodRate + '%</b><span>好评率</span></div>' +
+        '<div class="feedback-stat"><b>' + reviews.length + '</b><span>评价条数</span></div>' +
+        (tags.length
+          ? '<div class="feedback-tags">' + tags.slice(0, 4).map(function (t) {
+              return '<span class="feedback-tag">' + escapeAttr(t) + ' × ' + tagCount[t] + '</span>';
+            }).join('') + '</div>'
+          : '');
+    }
+
+    listBox.innerHTML = reviews.slice(0, 8).map(function (r) {
+      return '<div class="feedback-row">' +
+        '<div class="feedback-row-top">' +
+          '<b>' + escapeAttr(RV_RATINGS[r.rating] || '—') + '</b>' +
+          '<span>' + escapeAttr(r.personName || '') + ' · ' + escapeAttr(r.orderLabel || '') + '</span>' +
+        '</div>' +
+        (r.tags && r.tags.length
+          ? '<div class="feedback-row-tags">' + r.tags.map(function (t) {
+              return '<span class="feedback-tag">' + escapeAttr(t) + '</span>';
+            }).join('') + '</div>'
+          : '') +
+        (r.text ? '<div class="feedback-row-text">' + escapeAttr(r.text) + '</div>' : '') +
+      '</div>';
+    }).join('');
   }
 
   function escapeAttr(str) {
@@ -2077,6 +2202,100 @@
     return store.people.filter(function (p) { return p.name === key; })[0] || null;
   }
 
+  /* ---------- 身份链接（people.id） / 老客阶梯 / 评价 ---------- */
+
+  /* 老数据只有名字，没有 id：进店时补一次，订单跟着 id 走，改名也不丢历史 */
+  function ensureIdentityLinks(s) {
+    var used = {};
+    (s.people || []).forEach(function (p) {
+      if (!p.id || used[p.id]) {
+        var nid = 'p-' + Math.random().toString(36).slice(2, 8);
+        while (used[nid]) nid = 'p-' + Math.random().toString(36).slice(2, 8);
+        p.id = nid;
+      }
+      used[p.id] = 1;
+    });
+    (s.orders || []).forEach(function (o) {
+      if (o.personId) return;
+      var owner = (s.people || []).filter(function (p) { return p.name === o.personName; })[0];
+      if (owner) o.personId = owner.id;
+    });
+    return s;
+  }
+
+  function currentPerson() {
+    return state.auth ? findPerson(state.auth) : null;
+  }
+
+  /* 有效下单 = 已付款（待取 + 已取）；待付款不算 */
+  function validOrdersOf(person) {
+    if (!person) return [];
+    return store.orders.filter(function (o) {
+      var samePerson = o.personId === person.id ||
+        (!o.personId && o.personName === person.name);
+      return samePerson && o.status !== 'pending_pay';
+    });
+  }
+
+  function tierOf(count) {
+    for (var i = 0; i < LOYAL_TIERS.length; i++) {
+      if (count >= LOYAL_TIERS[i].min) {
+        return {
+          rate: LOYAL_TIERS[i].rate,
+          label: LOYAL_TIERS[i].label,
+          min: LOYAL_TIERS[i].min,
+          nextMin: i > 0 ? LOYAL_TIERS[i - 1].min : null
+        };
+      }
+    }
+    return { rate: 0, label: '原价', min: 0, nextMin: LOYAL_TIERS[LOYAL_TIERS.length - 1].min };
+  }
+
+  function tierLabel(min) {
+    for (var i = 0; i < LOYAL_TIERS.length; i++) if (LOYAL_TIERS[i].min === min) return LOYAL_TIERS[i].label;
+    return '';
+  }
+
+  function rateLabel(rate) {
+    if (rate === 0.3) return '7 折';
+    if (rate === 0.2) return '8 折';
+    if (rate === 0.1) return '9 折';
+    return '原价';
+  }
+
+  /* 按当前登录身份，给一笔订单报价（subtotal 分为单位的小计） */
+  function quoteFor(subtotal) {
+    var person = currentPerson();
+    var count = person ? validOrdersOf(person).length : 0;
+    var tier = tierOf(count);
+    var discount = Math.round(subtotal * tier.rate * 100) / 100;
+    return {
+      person: person,
+      count: count,
+      rate: tier.rate,
+      label: tier.label,
+      discount: discount,
+      payable: Math.round((subtotal - discount) * 100) / 100,
+      nextMin: tier.nextMin,
+      toNext: tier.nextMin === null ? 0 : (tier.nextMin - count)
+    };
+  }
+
+  /* 金额：整数不带小数，有角分才显示两位 */
+  function money(n) {
+    var v = Math.round(Number(n || 0) * 100) / 100;
+    return v % 1 === 0 ? String(v) : v.toFixed(2);
+  }
+
+  function findReview(orderId) {
+    return (store.reviews || []).filter(function (r) { return r.orderId === orderId; })[0] || null;
+  }
+
+  function upsertReview(rec) {
+    store.reviews = (store.reviews || []).filter(function (r) { return r.orderId !== rec.orderId; });
+    store.reviews.unshift(rec);
+  }
+
   function suggestName() {
     var used = {};
     store.people.forEach(function (p) { used[p.name] = 1; });
@@ -2120,7 +2339,7 @@
       if ((store.retiredNames || []).indexOf(name) >= 0) {
         return { ok: false, msg: '这个名字已经停用了，换一个' };
       }
-      p = { name: name, pin: pin, createdAt: 'today' };
+      p = { id: 'p-' + Math.random().toString(36).slice(2, 8), name: name, pin: pin, createdAt: 'today' };
       store.people.push(p);
       saveStore();
       return { ok: true, person: p, created: true };
@@ -2165,6 +2384,9 @@
       '</div>' +
       (o.note ? '<div class="verdict-note">备注：' + escapeAttr(o.note) + '</div>' : '') +
       '<div class="od-list">' + rows + '</div>' +
+      (o.discount > 0
+        ? '<div class="od-discount"><span>老客 ' + escapeAttr(rateLabel(Number(o.discountRate) || 0)) + '</span><em>-¥' + Number(o.discount).toFixed(2) + '</em></div>'
+        : '') +
       '<div class="od-total"><span>合计</span><b>¥' + Number(o.total || 0).toFixed(2) + '</b></div>' +
       (done ? '<div class="od-stamp">✓ 已取货</div>' : '');
   }
@@ -2177,6 +2399,72 @@
   function closeOrderSheet() {
     state.odId = null;
     renderOrderSheet();
+  }
+
+  /* ---------- 已取订单：快捷评价 / 口味反馈 ---------- */
+  function renderReviewSheet() {
+    var sheet = document.getElementById('rvSheet');
+    var backdrop = document.getElementById('rvBackdrop');
+    if (!sheet || !backdrop) return;
+    var open = !!state.rvOrderId;
+    sheet.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    if (!open) return;
+
+    var o = store.orders.filter(function (x) { return x.id === state.rvOrderId; })[0];
+    if (!o) {
+      state.rvOrderId = null;
+      sheet.classList.remove('is-open');
+      backdrop.classList.remove('is-open');
+      return;
+    }
+
+    document.getElementById('rvOrder').innerHTML =
+      '<b>' + escapeAttr((o.date ? o.date + ' ' : '') + (o.eta || o.time || '')) + '</b>' +
+      '<span>' + escapeAttr((o.items || []).map(function (it) {
+        return it.name + ' × ' + it.qty;
+      }).join(' · ')) + '</span>';
+
+    [].forEach.call(document.querySelectorAll('[data-rv-rating]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.rvRating === state.rvDraft.rating));
+    });
+    [].forEach.call(document.querySelectorAll('[data-rv-tag]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(state.rvDraft.tags.indexOf(btn.dataset.rvTag) >= 0));
+    });
+    var text = document.getElementById('rvText');
+    if (text && document.activeElement !== text) text.value = state.rvDraft.text || '';
+  }
+
+  function openReview(orderId) {
+    var rv = findReview(orderId);
+    state.rvOrderId = orderId;
+    state.rvDraft = rv
+      ? { rating: rv.rating, tags: (rv.tags || []).slice(), text: rv.text || '' }
+      : { rating: '', tags: [], text: '' };
+    renderReviewSheet();
+  }
+
+  function submitReview() {
+    var o = store.orders.filter(function (x) { return x.id === state.rvOrderId; })[0];
+    if (!o) { state.rvOrderId = null; renderReviewSheet(); return; }
+    var d = state.rvDraft;
+    if (!d.rating) { toast('先选一个整体评价'); return; }
+    upsertReview({
+      orderId: o.id,
+      personId: o.personId || (findPerson(o.personName) || {}).id || null,
+      personName: o.personName || '',
+      orderLabel: (o.date ? o.date + ' ' : '') + (o.eta || o.time || ''),
+      rating: d.rating,
+      tags: d.tags.slice(),
+      text: String(d.text || '').trim().slice(0, 40),
+      at: new Date().toISOString()
+    });
+    saveStore();
+    state.rvOrderId = null;
+    renderReviewSheet();
+    renderStudentFind();
+    renderOwnerManage();
+    toast('已提交 · 摊主能看到这条反馈');
   }
 
   /* ---------- 商品详情抽屉 ---------- */
@@ -2341,8 +2629,15 @@
     }
 
     var orders = ordersOfPerson(state.auth);
+    var me = currentPerson();
+    var validCount = me ? validOrdersOf(me).length : 0;
+    var myTier = tierOf(validCount);
     document.getElementById('findProfileName').textContent = state.auth;
-    document.getElementById('findProfileMeta').textContent = '共 ' + orders.length + ' 单';
+    document.getElementById('findProfileMeta').textContent =
+      '共 ' + orders.length + ' 单 · 有效 ' + validCount + ' 单' +
+      (myTier.rate > 0
+        ? ' · 老客 ' + myTier.label
+        : ' · 还差 ' + (myTier.nextMin - validCount) + ' 单享 9 折');
 
     /* 三个小统计：给这一页撑起点内容，也顺手回答了「我到底点了几次」 */
     var pendingCount = orders.filter(function (o) { return o.status === 'pending_pickup'; }).length;
@@ -2385,7 +2680,7 @@
         : '<span class="find-order-code"><small>取餐码</small>' + escapeAttr(o.code || '----') + '</span>';
 
       /* 时间只出现一次：用取餐时间当主时间（下单时间放进详情） */
-      return '<button class="find-order surface' + (done ? ' is-done' : '') + '" type="button" ' +
+      var card = '<button class="find-order surface' + (done ? ' is-done' : '') + '" type="button" ' +
           'data-order-open="' + o.id + '">' +
         '<div class="find-order-top">' +
           '<span class="find-order-time">' + escapeAttr((o.date ? o.date + ' ' : '') + (o.eta || o.time || '')) + '</span>' +
@@ -2394,6 +2689,19 @@
         '<div class="find-order-items">' + lines.join('') + '</div>' +
         '<div class="find-order-foot">' + codeHtml + tag + '</div>' +
       '</button>';
+      /* 已取的单才评价；评价入口放在卡外，避免 <button> 里套 <button> */
+      if (!done) return card;
+      var rv = findReview(o.id);
+      return '<div class="find-order-block">' + card +
+        '<div class="find-order-acts">' +
+          '<button class="mini-btn find-review-btn' + (rv ? ' is-done' : '') + '" type="button" data-review-open="' + o.id + '">' +
+            (rv ? '已评价 · ' + escapeAttr(RV_RATINGS[rv.rating] || '') : '评价这一单') +
+          '</button>' +
+          (rv && rv.tags && rv.tags.length
+            ? '<span class="find-review-tags">' + escapeAttr(rv.tags.join(' · ')) + '</span>'
+            : '') +
+        '</div>' +
+      '</div>';
     }).join('');
   }
 
@@ -2478,6 +2786,79 @@
     }
     renderResetList();
     renderResetPanel();
+  }
+
+  /* ---------- 今天谁请客：纯前端抽签 ---------- */
+  function renderLottery() {
+    var chips = document.getElementById('lotteryChips');
+    if (!chips) return;
+    var names = store.lotteryNames || [];
+    chips.innerHTML = names.length
+      ? names.map(function (n, i) {
+          var cls = 'lottery-chip';
+          if (state.lotteryRolling && state.lotteryFlash === i) cls += ' is-flash';
+          if (!state.lotteryRolling && state.lotteryPick === n) cls += ' is-pick';
+          return '<span class="' + cls + '">' + escapeAttr(n) +
+            '<button class="lottery-del" type="button" data-lottery-remove="' + i + '" aria-label="移除 ' + escapeAttr(n) + '">×</button></span>';
+        }).join('')
+      : '<span class="who-hint">还没有人，先把一起来的人加上</span>';
+
+    var btn = document.getElementById('lotteryDrawBtn');
+    if (btn) {
+      btn.disabled = names.length < 2 || state.lotteryRolling;
+      btn.textContent = state.lotteryRolling ? '抽签中…' : '抽一个请客';
+    }
+    var res = document.getElementById('lotteryResult');
+    if (res) {
+      if (state.lotteryRolling) res.innerHTML = '<span class="lottery-rolling">转起来了……</span>';
+      else if (state.lotteryPick) res.innerHTML = '今晚 <b>' + escapeAttr(state.lotteryPick) + '</b> 请客';
+      else res.innerHTML = '<span class="lottery-idle">点「抽一个请客」，随机决定谁买单</span>';
+    }
+  }
+
+  function drawLottery() {
+    var names = store.lotteryNames || [];
+    if (names.length < 2) { toast('至少加两个人再抽'); return; }
+    if (state.lotteryRolling) return;
+    state.lotteryRolling = true;
+    state.lotteryPick = null;
+    var ticks = 0;
+    var timer = setInterval(function () {
+      ticks++;
+      state.lotteryFlash = Math.floor(Math.random() * names.length);
+      if (ticks >= 16) {
+        clearInterval(timer);
+        state.lotteryRolling = false;
+        state.lotteryFlash = -1;
+        state.lotteryPick = names[Math.floor(Math.random() * names.length)];
+        renderPlay();
+        toast('🍽 今晚 ' + state.lotteryPick + ' 请客');
+        return;
+      }
+      renderPlay();
+    }, 75);
+  }
+
+  function addLotteryName() {
+    var input = document.getElementById('lotteryNameInput');
+    var name = String((input && input.value) || '').trim().slice(0, 12);
+    if (!name) { toast('先填一个名字'); return; }
+    store.lotteryNames = store.lotteryNames || [];
+    if (store.lotteryNames.indexOf(name) >= 0) { toast('这个名字已经在名单里了'); return; }
+    store.lotteryNames.push(name);
+    if (input) input.value = '';
+    saveStore();
+    renderPlay();
+  }
+
+  function removeLotteryName(idx) {
+    var names = store.lotteryNames || [];
+    if (idx < 0 || idx >= names.length) return;
+    names.splice(idx, 1);
+    store.lotteryNames = names;
+    if (state.lotteryPick && names.indexOf(state.lotteryPick) < 0) state.lotteryPick = null;
+    saveStore();
+    renderPlay();
   }
 
   function renderPlay() {
@@ -2591,6 +2972,8 @@
           }).join('')
         : '<div class="who-hint">暂无投票项</div>';
     }
+
+    renderLottery();
   }
 
   function renderAll() {
@@ -2975,6 +3358,7 @@
 
     var seq = store.orderSeq++;
     var newCode = generateUniquePickupCode();
+    var quote = quoteFor(summary.totalPrice);
     recordSoldItems(summary.items);
 
     var live = ensureReconRecord('day:2026-11-27');
@@ -2993,7 +3377,11 @@
       status: 'pending_pickup',
       date: (new Date().getMonth() + 1) + '月' + new Date().getDate() + '日',
       time: nowTimeStr(),
-      total: summary.totalPrice,
+      total: quote.payable,
+      subtotal: summary.totalPrice,
+      discount: quote.discount,
+      discountRate: quote.rate,
+      personId: quote.person ? quote.person.id : null,
       items: summary.items,
       note: String(state.payNote || '').trim().slice(0, 40),
       personName: state.auth,
@@ -3011,6 +3399,7 @@
     state.etaMode = 'now';
     state.etaDay = 'today';
     saveStore();
+    if (quote.discount > 0) toast('老客 ' + quote.label + ' · 本单省 ¥' + money(quote.discount));
 
     startClaim(newOrder.id);
 
@@ -3786,6 +4175,9 @@
         store.orders.forEach(function (o) {
           if (o.personName === oldName) o.personName = name;
         });
+        (store.reviews || []).forEach(function (r) {
+          if (r.personName === oldName) r.personName = name;
+        });
       }
       if (newPin) cur.pin = newPin;
       saveStore();
@@ -3894,6 +4286,63 @@
     });
   }
   window.addEventListener('resize', fitStageFrame);
+
+  /* ---------- 今天谁请客 / 订单评价：点选交互 ---------- */
+  document.addEventListener('click', function (e) {
+    var lrm = e.target.closest('[data-lottery-remove]');
+    if (lrm) { removeLotteryName(Number(lrm.dataset.lotteryRemove)); return; }
+
+    var rvo = e.target.closest('[data-review-open]');
+    if (rvo) { openReview(rvo.dataset.reviewOpen); return; }
+
+    var rvr = e.target.closest('[data-rv-rating]');
+    if (rvr) { state.rvDraft.rating = rvr.dataset.rvRating; renderReviewSheet(); return; }
+
+    var rvt = e.target.closest('[data-rv-tag]');
+    if (rvt) {
+      var tag = rvt.dataset.rvTag;
+      var at = state.rvDraft.tags.indexOf(tag);
+      if (at >= 0) state.rvDraft.tags.splice(at, 1);
+      else state.rvDraft.tags.push(tag);
+      renderReviewSheet();
+      return;
+    }
+  });
+
+  var lotteryAddEl = document.getElementById('lotteryAddBtn');
+  if (lotteryAddEl) lotteryAddEl.addEventListener('click', addLotteryName);
+  var lotteryInputEl = document.getElementById('lotteryNameInput');
+  if (lotteryInputEl) {
+    lotteryInputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addLotteryName(); }
+    });
+  }
+  var lotteryDrawEl = document.getElementById('lotteryDrawBtn');
+  if (lotteryDrawEl) lotteryDrawEl.addEventListener('click', drawLottery);
+  var lotteryClearEl = document.getElementById('lotteryClearBtn');
+  if (lotteryClearEl) {
+    lotteryClearEl.addEventListener('click', function () {
+      if (!(store.lotteryNames || []).length) return;
+      store.lotteryNames = [];
+      state.lotteryPick = null;
+      saveStore();
+      renderPlay();
+      toast('名单已清空');
+    });
+  }
+
+  var rvCloseEl = document.getElementById('rvClose');
+  if (rvCloseEl) rvCloseEl.addEventListener('click', function () { state.rvOrderId = null; renderReviewSheet(); });
+  var rvBackdropEl = document.getElementById('rvBackdrop');
+  if (rvBackdropEl) rvBackdropEl.addEventListener('click', function () { state.rvOrderId = null; renderReviewSheet(); });
+  var rvSubmitEl = document.getElementById('rvSubmit');
+  if (rvSubmitEl) rvSubmitEl.addEventListener('click', submitReview);
+  var rvTextEl = document.getElementById('rvText');
+  if (rvTextEl) {
+    rvTextEl.addEventListener('input', function (e) {
+      state.rvDraft.text = String(e.target.value || '').slice(0, 40);
+    });
+  }
 
   /* ---------- 付款备注 & 玩法互动 ---------- */
   var payNoteEl = document.getElementById('payNoteInput');
